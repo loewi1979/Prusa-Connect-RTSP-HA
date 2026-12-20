@@ -2,7 +2,7 @@
 import requests
 
 API_ROOT = "https://camera-service.prusa3d.com/v1"
-USER_AGENT = "PrusaConnectRTSPHA/1.4.3"
+USER_AGENT = "PrusaConnectRTSPHA/1.4.4"
 MAX_JPEG_BYTES = 1_000_000
 TRIGGER_SCHEMES = {10: "TEN_SEC", 30: "THIRTY_SEC", 60: "SIXTY_SEC", 600: "TEN_MIN"}
 
@@ -38,7 +38,7 @@ def camera_info_payload(name, upload_interval, camera_type='LINK', manufacturer=
         "features": ["snapshot"],
         "device": {
             "type": camera_type,
-            "firmware_version": "1.4.3",
+            "firmware_version": "1.4.4",
             "hardware_version": "RTSP bridge v1",
             "manufacturer": manufacturer,
             "model": model,

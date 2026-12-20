@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.4.4] - 2026-12-20
+
+- Restore the initial camera configuration template and bump the version to refresh Supervisor metadata. No runtime behavior changes.
+
 ## [1.4.3] - 2026-12-20
 
 - Use text-valued upload interval dropdown (10s, 30s, 60s, 600s); retain legacy numeric parsing at runtime. Existing YAML options may need to be updated to the new selection values.
