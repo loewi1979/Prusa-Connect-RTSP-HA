@@ -55,6 +55,21 @@ cameras:
     timelapse_enabled: false
 ```
 
+### RTSP example: Reolink Home Hub Mini with Argus MagiCam
+
+Tested with a Reolink Argus MagiCam connected to channel 3 of a Reolink Home Hub Mini and powered via USB-C.
+
+```text
+rtsp://USER:PASS@IP:554/h264Preview_03_main
+```
+
+- `USER` and `PASS`: RTSP login credentials for the Home Hub Mini.
+- `IP`: IP address of the Home Hub Mini, not the camera.
+- `03`: camera channel 3.
+- `main`: main stream; use `h264Preview_03_sub` for the lower-resolution substream if available.
+
+Enable RTSP on the hub and replace the placeholders with your own connection details. Test the URL in VLC before configuring the add-on.
+
 ## Troubleshooting
 
 ### Images fail to upload
@@ -87,6 +102,6 @@ Version 1.4.1 adds token-based camera identity and optional camera metadata. See
 
 ## Rotation and camera defaults (1.4.2)
 
-New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads, timelapse disabled, 30-second frame interval and 24 FPS. LINK avoids the misleading WEB control warning in a tested installation; it does not implement remote control. Existing explicit camera types are retained. LOCAL rotates pixels before MQTT, timelapse and upload, and sends rotation 0 to Prusa. PRUSA sends the configured angle as metadata without rotating pixels; Prusa may ignore it. Missing rotation_mode defaults to LOCAL. Example RTSP URL: `rtsp://USER:PASS@IP:554/h264Preview_03_main` (replace placeholders). Home Assistant controls the visual list editor; additional entries may not visibly prefill defaults, but omitted optional settings use the defaults at runtime.
+New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads, timelapse disabled, 30-second frame interval and 24 FPS. LINK avoids the misleading WEB control warning in a tested installation; it does not implement remote control. Existing explicit camera types are retained. LOCAL rotates pixels before MQTT, timelapse and upload, and sends rotation 0 to Prusa. PRUSA sends the configured angle as metadata without rotating pixels; Prusa may ignore it. Missing rotation_mode defaults to LOCAL. See the Reolink RTSP example above. Home Assistant controls the visual list editor; additional entries may not visibly prefill defaults, but omitted optional settings use the defaults at runtime.
 
 If changes to individual cameras in the visual editor are lost, try a private browser window. If that works, clear Home Assistant site data in the normal browser and sign in again. This removes local browser settings, not server configuration. YAML editing is an alternative.
