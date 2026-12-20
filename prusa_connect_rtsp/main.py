@@ -39,6 +39,10 @@ TIMELAPSE_DIR = os.environ.get("TIMELAPSE_DIR", "timelapse_frames")
 TIMELAPSE_FPS = int(os.environ.get("TIMELAPSE_FPS", "24"))  # FPS for timelapse video
 
 # MQTT configuration (auto-detected from Home Assistant)
+MQTT_ENABLED = os.environ.get("MQTT_ENABLED", "true").lower() == "true"
+MQTT_UPLOAD_INTERVAL = int(os.environ.get("MQTT_UPLOAD_INTERVAL") or UPLOAD_INTERVAL)
+if not 1 <= MQTT_UPLOAD_INTERVAL <= 3600:
+    raise SystemExit("mqtt_upload_interval must be between 1 and 3600 seconds")
 MQTT_HOST = os.environ.get("MQTT_HOST")
 MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
 MQTT_USER = os.environ.get("MQTT_USER")
@@ -50,7 +54,7 @@ CAMERA_SLUG = os.environ.get("CAMERA_SLUG", "printer_camera").lower().replace(" 
 mqtt_client = None
 mqtt_connected = False
 
-if MQTT_HOST:
+if MQTT_ENABLED and MQTT_HOST:
     try:
         import paho.mqtt.client as paho_mqtt
 
@@ -62,7 +66,7 @@ if MQTT_HOST:
             global mqtt_connected
             if rc == 0:
                 mqtt_connected = True
-                print(f"📡 MQTT connected to {MQTT_HOST}:{MQTT_PORT}")
+                print(f"📡 MQTT connected to {MQTT_HOST}:{MQTT_PORT}; image interval {MQTT_UPLOAD_INTERVAL}s")
                 # Publish availability
                 client.publish(MQTT_AVAIL_TOPIC, "online", retain=True)
                 # Publish HA MQTT discovery config
@@ -104,6 +108,8 @@ if MQTT_HOST:
     except Exception as e:
         print(f"⚠️ MQTT setup failed: {e} - continuing without MQTT")
         mqtt_client = None
+elif not MQTT_ENABLED:
+    print("MQTT disabled for this camera")
 else:
     print("ℹ️ MQTT not configured - camera entity will not be available in Home Assistant")
 
@@ -437,7 +443,7 @@ try:
             print(f"Printer Status: {state}{detail} => Setting Upload Interval to {interval} sec")
             previous_status = (state, reason, interval)
         upload_due = now >= max(last_upload + (10 if status_snapshot_pending else interval), retry_at)
-        mqtt_due = bool(mqtt_client and mqtt_connected and now >= last_mqtt + UPLOAD_INTERVAL)
+        mqtt_due = bool(mqtt_client and mqtt_connected and now >= last_mqtt + MQTT_UPLOAD_INTERVAL)
         timelapse_due = ENABLE_TIMELAPSE and now >= last_timelapse_save + TIMELAPSE_SAVE_INTERVAL
         if not (upload_due or mqtt_due or timelapse_due):
             time.sleep(0.5)

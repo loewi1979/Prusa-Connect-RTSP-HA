@@ -1,5 +1,5 @@
 name: "Prusa Connect RTSP Camera (v1 API)"
-version: "1.4.9"
+version: "1.5.0"
 slug: "prusa_connect_rtsp"
 description: "Stream RTSP cameras to Prusa Connect for 3D printer monitoring"
 arch:
@@ -27,6 +27,8 @@ options:
       upload_interval: "10s"
       printer_status_check_interval: 10
       ready_upload_interval: 300
+      mqtt_enabled: true
+      mqtt_upload_interval: 30
       timelapse_enabled: false
       timelapse_save_interval: 30
       timelapse_fps: 24
@@ -50,6 +52,8 @@ schema:
       rotation_mode: "list(LOCAL|PRUSA)?"
       rotation: "list(0|90|180|270)?"
       upload_interval: "list(10s|30s|60s|600s)?"
+      mqtt_enabled: "bool?"
+      mqtt_upload_interval: "int(1,3600)?"
       timelapse_enabled: "bool?"
       timelapse_save_interval: "int(10,3600)?"
       timelapse_fps: "int(1,60)?"

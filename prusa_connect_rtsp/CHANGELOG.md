@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0] - 2026-12-20
+
+- Add optional per-camera MQTT enable/disable and independent image interval (1–3600 seconds).
+- Preserve MQTT enabled and normal upload interval for existing configurations without the new fields; new template suggests 30 seconds.
+- Disable MQTT when not needed to avoid unnecessary RTSP captures and local processing outside printing.
+
 ## [1.4.9] - 2026-12-20
 
 - Add optional per-camera fingerprint logging at startup, disabled by default.

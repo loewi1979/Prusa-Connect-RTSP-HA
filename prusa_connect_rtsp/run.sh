@@ -56,6 +56,8 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     export CAMERA_ROTATION_MODE=$(jq -r ".cameras[$i].rotation_mode // \"LOCAL\"" "$CONFIG_PATH")
     export CAMERA_ROTATION=$(jq -r ".cameras[$i].rotation // \"0\"" "$CONFIG_PATH")
     export UPLOAD_INTERVAL=$(jq -r ".cameras[$i].upload_interval // 10" $CONFIG_PATH)
+    export MQTT_ENABLED=$(jq -r ".cameras[$i] | if .mqtt_enabled == null then true else .mqtt_enabled end" "$CONFIG_PATH")
+    export MQTT_UPLOAD_INTERVAL=$(jq -r ".cameras[$i].mqtt_upload_interval // empty" "$CONFIG_PATH")
     export ENABLE_TIMELAPSE=$(jq -r ".cameras[$i].timelapse_enabled // false" $CONFIG_PATH)
     export TIMELAPSE_SAVE_INTERVAL=$(jq -r ".cameras[$i].timelapse_save_interval // 30" $CONFIG_PATH)
     export TIMELAPSE_FPS=$(jq -r ".cameras[$i].timelapse_fps // 24" $CONFIG_PATH)
@@ -86,6 +88,10 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     bashio::log.info "  Camera type: ${CAMERA_TYPE}"
     bashio::log.info "  Rotation: ${CAMERA_ROTATION_MODE} ${CAMERA_ROTATION} degrees"
     bashio::log.info "  Upload interval: ${UPLOAD_INTERVAL%s}s"
+    bashio::log.info "  MQTT enabled: ${MQTT_ENABLED}"
+    if [[ "$MQTT_ENABLED" == "true" ]]; then
+        bashio::log.info "  MQTT interval: ${MQTT_UPLOAD_INTERVAL:-${UPLOAD_INTERVAL%s}}s"
+    fi
     bashio::log.info "  Timelapse: ${ENABLE_TIMELAPSE}"
     bashio::log.info "-------------------------------------------"
 

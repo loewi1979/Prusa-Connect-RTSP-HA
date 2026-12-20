@@ -38,6 +38,8 @@ cameras:
     rtsp_url: "rtsp://192.168.1.100:554/stream"
     token: "your-prusa-connect-token"
     upload_interval: "10s"
+    mqtt_enabled: true
+    mqtt_upload_interval: 30
     timelapse_enabled: false
 ```
 
@@ -68,9 +70,15 @@ cameras:
 | `token` | password | required | Prusa Connect camera token |
 | `fingerprint` | string | auto | Auto-generated. Only set to override. |
 | `upload_interval` | selection | 10 | Supported API trigger intervals: 10, 30, 60 or 600 seconds |
+| `mqtt_enabled` | bool | true | Enable Home Assistant MQTT camera |
+| `mqtt_upload_interval` | int | normal upload interval | Independent local image interval (1–3600 seconds; new template 30) |
 | `timelapse_enabled` | bool | false | Enable timelapse capture |
 | `timelapse_save_interval` | int | 30 | Seconds between timelapse frames |
 | `timelapse_fps` | int | 24 | FPS for timelapse videos |
+
+### Optional MQTT camera (1.5.0+)
+
+MQTT is only needed for the Home Assistant camera entity, not for Prusa Connect, PrusaLink or timelapse. Set `mqtt_enabled: false` per camera to disable MQTT connections, discovery and image publishing. If a previously discovered entity remains in Home Assistant, remove it manually if desired; retained discovery is not cleared automatically. With MQTT enabled, `mqtt_upload_interval` controls local image updates independently of cloud uploads and printer status (1–3600 seconds). New configurations suggest 30 seconds; existing configurations without the field retain their normal cloud interval. MQTT remains enabled by default for backward compatibility. Disable MQTT and timelapse if you only need Prusa Connect and want to avoid unnecessary RTSP captures while idle.
 
 ## RTSP URL Examples
 

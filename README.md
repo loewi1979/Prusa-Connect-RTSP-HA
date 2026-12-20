@@ -6,7 +6,7 @@ Stream RTSP camera feeds to Prusa Connect using the **Prusa Camera Service v1 AP
 
 ## Important fork notes
 
-Current documented version: **1.4.9**.
+Current documented version: **1.5.0**.
 
 - **v1.4.0** updates camera registration and JPEG uploads to the current Camera Service v1 API.
 - Install this repository URL in Home Assistant Add-on Store. This fork **builds locally** instead of pulling the original owner's prebuilt container images.
@@ -22,7 +22,7 @@ Current documented version: **1.4.9**.
 - **Stable camera identity**: Token-based fingerprint storage and optional startup logging for recovery
 - **Camera metadata and rotation**: Configurable camera type, manufacturer, model and local or Prusa-side rotation
 - **Adaptive uploads**: Optional local PrusaLink status monitoring and snapshots on status changes
-- **Home Assistant MQTT camera**: Automatic discovery when an MQTT broker is available
+- **Home Assistant MQTT camera**: Optional per-camera discovery and independent image interval
 - **Timelapse support**: Optional frame capture for timelapse video generation
 - **Upstream drift tracking**: a GitHub Actions workflow reports when upstream
   Prusa-Connect-RTSP changes, for review and hand-merging — it never overwrites
@@ -66,6 +66,8 @@ cameras:
     show_fingerprint_in_log: false
     printer_status_check_interval: 10
     ready_upload_interval: 300
+    mqtt_enabled: true
+    mqtt_upload_interval: 30
     timelapse_enabled: false
     timelapse_save_interval: 30
     timelapse_fps: 24
@@ -109,6 +111,10 @@ Enable RTSP on the hub and replace the placeholders with your own connection det
 ### Rotation and camera defaults (1.4.2+)
 
 New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads, timelapse disabled, 30-second frame interval and 24 FPS. LINK avoids the misleading WEB control warning in a tested installation; it does not implement remote control. Existing explicit camera types are retained. LOCAL rotates pixels before MQTT, timelapse and upload, and sends rotation 0 to Prusa. PRUSA sends the configured angle as metadata without rotating pixels; Prusa may ignore it. Missing rotation_mode defaults to LOCAL. See the Reolink RTSP example above. Home Assistant controls the visual list editor; additional entries may not visibly prefill defaults, but omitted optional settings use the defaults at runtime.
+
+### Optional MQTT camera (1.5.0+)
+
+MQTT is only needed for the Home Assistant camera entity, not for Prusa Connect, PrusaLink or timelapse. Set `mqtt_enabled: false` per camera to disable MQTT connections, discovery and image publishing. If a previously discovered entity remains in Home Assistant, remove it manually if desired; retained discovery is not cleared automatically. With MQTT enabled, `mqtt_upload_interval` controls local image updates independently of cloud uploads and printer status (1–3600 seconds). New configurations suggest 30 seconds; existing configurations without the field retain their normal cloud interval. MQTT remains enabled by default for backward compatibility. Disable MQTT and timelapse if you only need Prusa Connect and want to avoid unnecessary RTSP captures while idle.
 
 ### Optional local printer status monitoring
 

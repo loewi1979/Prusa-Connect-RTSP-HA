@@ -72,3 +72,11 @@ configuration:
   cameras.show_fingerprint_in_log:
     name: Show Fingerprint in Log
     description: "Optional, disabled by default. Show the camera fingerprint once at startup for recovery. Keep logs confidential."
+
+  cameras.mqtt_enabled:
+    name: Enable MQTT Camera
+    description: Publish images and discovery to Home Assistant MQTT. Disable if not needed.
+
+  cameras.mqtt_upload_interval:
+    name: MQTT Image Interval
+    description: "Seconds between local MQTT images (1-3600). New template: 30; if omitted, use the normal cloud interval."
