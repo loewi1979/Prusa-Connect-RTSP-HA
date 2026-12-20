@@ -384,6 +384,8 @@ try:
     )
     if registration.status_code != 200:
         print(f"❌ Camera registration failed: HTTP {registration.status_code} - {registration.text[:500]}")
+        if registration.status_code == 403:
+            print("💡 Verify the camera token and original fingerprint. If the original fingerprint cannot be recovered or the token has expired, create a new camera/token in Prusa Connect, replace the token in the add-on configuration, clear the optional fingerprint field, save the configuration and restart the add-on within 15 minutes of token creation. A new token generates a new fingerprint automatically. Do not delete the existing Prusa Connect camera until the replacement works.")
         raise SystemExit(1)
     print(f"✅ Camera registered with Prusa Camera Service v1 ({width}x{height})")
 except (requests.RequestException, ValueError) as exc:
@@ -460,7 +462,7 @@ try:
                     elif status_code == 400:
                         print("💡 Bad request: verify API headers and JPEG data")
                     elif status_code == 403:
-                        print("💡 Token/fingerprint mismatch or 15-minute registration window expired")
+                        print("💡 Verify the camera token and original fingerprint. If the original fingerprint cannot be recovered or the token has expired, create a new camera/token in Prusa Connect, replace the token in the add-on configuration, clear the optional fingerprint field, save the configuration and restart the add-on within 15 minutes of token creation. A new token generates a new fingerprint automatically. Do not delete the existing Prusa Connect camera until the replacement works.")
                     elif status_code in (413, 415, 422):
                         print("💡 Image size/type or API request validation error")
                     elif not success:

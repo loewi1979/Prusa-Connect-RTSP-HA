@@ -134,3 +134,10 @@ New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads
 If changes to individual cameras in the visual editor are lost, try a private browser window. If that works, clear Home Assistant site data in the normal browser and sign in again. This removes local browser settings, not server configuration. YAML editing is an alternative.
 
 **Upgrade to 1.4.3:** If Home Assistant rejects a previous numeric upload interval, select the new dropdown value or edit YAML to use `upload_interval: "10s"` (or `"30s"`, `"60s"`, `"600s"`). Runtime parsing still accepts legacy numeric values.
+
+
+### HTTP 403: Invalid camera token or fingerprint
+
+Verify the camera token and original fingerprint. If the original fingerprint cannot be recovered or the token has expired, create a new camera/token in Prusa Connect, replace the token in the add-on configuration, clear the optional fingerprint field, save the configuration and restart the add-on within 15 minutes of token creation. A new token generates a new fingerprint automatically. Do not delete the existing Prusa Connect camera until the replacement works.
+
+This can occur after reinstalling the add-on if its stored fingerprint was lost. If the original fingerprint is still available, restore it instead of creating a new token. Never share tokens or fingerprints in public logs or issue reports.

@@ -91,6 +91,13 @@ Enable RTSP on the hub and replace the placeholders with your own connection det
 
 Inspect add-on logs for a camera-info registration HTTP status and the snapshot HTTP status. HTTP 403 usually means a token/fingerprint mismatch or an expired 15-minute binding window. This fork uses the current API endpoints and is not dependent on the old webcam.connect.prusa3d.com endpoint.
 
+
+### HTTP 403: Invalid camera token or fingerprint
+
+Verify the camera token and original fingerprint. If the original fingerprint cannot be recovered or the token has expired, create a new camera/token in Prusa Connect, replace the token in the add-on configuration, clear the optional fingerprint field, save the configuration and restart the add-on within 15 minutes of token creation. A new token generates a new fingerprint automatically. Do not delete the existing Prusa Connect camera until the replacement works.
+
+This can occur after reinstalling the add-on if its stored fingerprint was lost. If the original fingerprint is still available, restore it instead of creating a new token. Never share tokens or fingerprints in public logs or issue reports.
+
 ### Camera images don't appear in Prusa Connect while the printer is off
 
 This is expected. Prusa Connect only accepts and displays webcam snapshots while

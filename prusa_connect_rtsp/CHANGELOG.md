@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.4.5] - 2026-12-20
+
+- Add actionable HTTP 403 token/fingerprint recovery instructions to registration and snapshot logs, README and documentation.
+
 ## [1.4.4] - 2026-12-20
 
 - Restore the initial camera configuration template and bump the version to refresh Supervisor metadata. No runtime behavior changes.
