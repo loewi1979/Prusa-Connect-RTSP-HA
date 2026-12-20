@@ -2,6 +2,8 @@
 
 ## [1.4.2] - 2026-12-20
 
+- Restrict upload interval selection to the four supported API trigger schemes via a dropdown.
+
 - Add LOCAL (default) and PRUSA rotation modes; local rotation affects snapshots, MQTT and timelapse.
 - Default camera type LINK; existing explicit camera types remain unchanged.
 - Add RTSP example and defaults for optional upload and timelapse settings.

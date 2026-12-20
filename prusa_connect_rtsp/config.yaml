@@ -27,7 +27,7 @@ schema:
       model: "str?"
       rotation_mode: "list(LOCAL|PRUSA)?"
       rotation: "list(0|90|180|270)?"
-      upload_interval: "int(10,600)?"
+      upload_interval: "list(10|30|60|600)?"
       timelapse_enabled: "bool?"
       timelapse_save_interval: "int(10,3600)?"
       timelapse_fps: "int(1,60)?"

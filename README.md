@@ -51,7 +51,7 @@ cameras:
   - name: "My Printer"
     rtsp_url: "rtsp://192.168.1.100:554/stream"
     token: "your-prusa-connect-token"
-    upload_interval: 10
+    upload_interval: "10"
     timelapse_enabled: false
 ```
 
@@ -68,7 +68,7 @@ The add-on supports the following intervals, matching the API trigger schemes:
 | 60 | SIXTY_SEC |
 | 600 | TEN_MIN |
 
-Home Assistant validates the integer range (10–600 seconds). The add-on additionally rejects values other than 10, 30, 60 or 600 at startup. If omitted, the interval defaults to 10 seconds. Actual updates may take longer due to capture, processing, network latency or retry backoff. Only the latest snapshot is retained by Prusa.
+Home Assistant offers a dropdown with the four supported intervals (10, 30, 60 or 600 seconds). The add-on also validates the interval at startup. In YAML, use quoted values such as `upload_interval: "10"`. If omitted, the interval defaults to 10 seconds. Actual updates may take longer due to capture, processing, network latency or retry backoff. Only the latest snapshot is retained by Prusa.
 
 ### RTSP example: Reolink Home Hub Mini with Argus MagiCam
 

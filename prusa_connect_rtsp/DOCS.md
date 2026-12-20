@@ -37,7 +37,7 @@ cameras:
   - name: "My Printer"
     rtsp_url: "rtsp://192.168.1.100:554/stream"
     token: "your-prusa-connect-token"
-    upload_interval: 10
+    upload_interval: "10"
     timelapse_enabled: false
 ```
 
@@ -48,14 +48,14 @@ cameras:
   - name: "Printer 1 - MK4"
     rtsp_url: "rtsp://user:pass@192.168.1.100:554/ch0"
     token: "token-for-printer-1"
-    upload_interval: 10
+    upload_interval: "10"
     timelapse_enabled: true
     timelapse_save_interval: 30
     timelapse_fps: 24
   - name: "Printer 2 - Mini"
     rtsp_url: "rtsp://192.168.1.101:554/stream"
     token: "token-for-printer-2"
-    upload_interval: 10
+    upload_interval: "10"
     timelapse_enabled: false
 ```
 
@@ -67,7 +67,7 @@ cameras:
 | `rtsp_url` | url | required | RTSP stream URL |
 | `token` | password | required | Prusa Connect camera token |
 | `fingerprint` | string | auto | Auto-generated. Only set to override. |
-| `upload_interval` | int | 10 | Supported API trigger intervals: 10, 30, 60 or 600 seconds |
+| `upload_interval` | selection | 10 | Supported API trigger intervals: 10, 30, 60 or 600 seconds |
 | `timelapse_enabled` | bool | false | Enable timelapse capture |
 | `timelapse_save_interval` | int | 30 | Seconds between timelapse frames |
 | `timelapse_fps` | int | 24 | FPS for timelapse videos |
