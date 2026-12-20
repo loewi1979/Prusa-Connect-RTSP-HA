@@ -2,6 +2,8 @@
 
 ## [1.4.9] - 2026-12-20
 
+- Schedule a fresh snapshot on every observed local status transition, including UNKNOWN and recovery, subject to the 10s minimum and cloud retry deadline. Rapid transitions coalesce into the latest snapshot.
+
 - Set initial non-printing interval to 300s and status polling to 10s.
 - Require a non-printing interval of at least 60s; legacy values below 60s fall back to 300s at runtime. Existing invalid values may need manual correction in Home Assistant.
 

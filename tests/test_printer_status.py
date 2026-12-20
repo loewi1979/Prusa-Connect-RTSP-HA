@@ -14,7 +14,7 @@ class PrinterStatusTests(unittest.TestCase):
             self.assertEqual(effective_interval(state, 10, 300), 300)
         self.assertEqual(effective_interval("PRINTING", 10, 300), 10)
         self.assertEqual(effective_interval("UNKNOWN", 10, 300, False), 10)
-        self.assertEqual(effective_interval("FINISHED", 30, 300, True, True), 10)
+        self.assertEqual(effective_interval("FINISHED", 30, 300, True), 300)
 
     @patch("printer_status.requests.get")
     def test_status(self, get):

@@ -419,7 +419,7 @@ last_timelapse_save = float("-inf")
 monitor.start()
 previous_status = None
 previous_state = None
-finished_pending = False
+status_snapshot_pending = False
 monitoring_enabled = bool(monitor.args[0])
 
 try:
@@ -427,14 +427,16 @@ try:
         now = time.monotonic()
         state, reason = monitor.status
         if state != previous_state:
-            finished_pending = monitoring_enabled and state == "FINISHED"
+            if monitoring_enabled and previous_state is not None:
+                status_snapshot_pending = True
+                print(f"Status changed: {previous_state} -> {state} => Scheduling snapshot")
             previous_state = state
-        interval = effective_interval(state, UPLOAD_INTERVAL, ready_interval, monitoring_enabled, finished_pending)
+        interval = effective_interval(state, UPLOAD_INTERVAL, ready_interval, monitoring_enabled)
         if (state, reason, interval) != previous_status:
             detail = f" ({reason})" if reason else ""
             print(f"Printer Status: {state}{detail} => Setting Upload Interval to {interval} sec")
             previous_status = (state, reason, interval)
-        upload_due = now >= max(last_upload + (10 if finished_pending else interval), retry_at)
+        upload_due = now >= max(last_upload + (10 if status_snapshot_pending else interval), retry_at)
         mqtt_due = bool(mqtt_client and mqtt_connected and now >= last_mqtt + UPLOAD_INTERVAL)
         timelapse_due = ENABLE_TIMELAPSE and now >= last_timelapse_save + TIMELAPSE_SAVE_INTERVAL
         if not (upload_due or mqtt_due or timelapse_due):
@@ -484,10 +486,12 @@ try:
         # Recheck after capture: the polling thread may have changed state.
         state, reason = monitor.status
         if state != previous_state:
-            finished_pending = monitoring_enabled and state == "FINISHED"
+            if monitoring_enabled and previous_state is not None:
+                status_snapshot_pending = True
+                print(f"Status changed: {previous_state} -> {state} => Scheduling snapshot")
             previous_state = state
-        interval = effective_interval(state, UPLOAD_INTERVAL, ready_interval, monitoring_enabled, finished_pending)
-        if time.monotonic() < max(last_upload + (10 if finished_pending else interval), retry_at):
+        interval = effective_interval(state, UPLOAD_INTERVAL, ready_interval, monitoring_enabled)
+        if time.monotonic() < max(last_upload + (10 if status_snapshot_pending else interval), retry_at):
             continue
         last_upload = time.monotonic()
         # Send frame using new HTTP session
@@ -497,9 +501,9 @@ try:
 
         if success and status_code == 200:
             successful_uploads += 1
-            if finished_pending and state == "FINISHED":
-                finished_pending = False
-                print(f"Final FINISHED snapshot uploaded => Setting Upload Interval to {max(UPLOAD_INTERVAL, ready_interval)} sec")
+            if status_snapshot_pending:
+                status_snapshot_pending = False
+                print("Status change snapshot uploaded successfully")
             if backoff_active:
                 print("✅ Uploads accepted again — resuming normal interval")
                 backoff_active = False
