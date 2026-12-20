@@ -31,7 +31,7 @@ except ValueError as exc:
 # snapshots until the printer reconnects), progressively slow down instead of
 # hammering the endpoint and flooding the log every UPLOAD_INTERVAL seconds.
 OFFLINE_BACKOFF_THRESHOLD = int(os.environ.get("OFFLINE_BACKOFF_THRESHOLD", "3"))  # consecutive failures before backing off
-OFFLINE_BACKOFF_MAX = int(os.environ.get("OFFLINE_BACKOFF_MAX", "300"))            # max seconds between attempts while backed off
+OFFLINE_BACKOFF_MAX = max(UPLOAD_INTERVAL, int(os.environ.get("OFFLINE_BACKOFF_MAX", "300")))            # max seconds between attempts while backed off
 
 # Timelapse configuration
 ENABLE_TIMELAPSE = os.environ.get("ENABLE_TIMELAPSE", "false").lower() == "true"
