@@ -14,7 +14,19 @@ boot: auto
 init: false
 
 options:
-  cameras: []
+  cameras:
+    - name: ""
+      rtsp_url: "rtsp://USER:PASS@IP:554/h264Preview_03_main"
+      token: ""
+      camera_type: LINK
+      manufacturer: ""
+      model: ""
+      rotation_mode: LOCAL
+      rotation: "0"
+      upload_interval: "10s"
+      timelapse_enabled: false
+      timelapse_save_interval: 30
+      timelapse_fps: 24
 
 schema:
   cameras:
