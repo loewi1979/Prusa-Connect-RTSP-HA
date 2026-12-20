@@ -29,6 +29,7 @@ options:
       ready_upload_interval: 300
       mqtt_enabled: true
       mqtt_upload_interval: 30
+      mqtt_ready_upload_interval: 300
       timelapse_enabled: false
       timelapse_save_interval: 30
       timelapse_fps: 24
@@ -54,6 +55,7 @@ schema:
       upload_interval: "list(10s|30s|60s|600s)?"
       mqtt_enabled: "bool?"
       mqtt_upload_interval: "int(1,3600)?"
+      mqtt_ready_upload_interval: "int(1,3600)?"
       timelapse_enabled: "bool?"
       timelapse_save_interval: "int(10,3600)?"
       timelapse_fps: "int(1,60)?"

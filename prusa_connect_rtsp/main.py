@@ -41,6 +41,9 @@ TIMELAPSE_FPS = int(os.environ.get("TIMELAPSE_FPS", "24"))  # FPS for timelapse 
 # MQTT configuration (auto-detected from Home Assistant)
 MQTT_ENABLED = os.environ.get("MQTT_ENABLED", "true").lower() == "true"
 MQTT_UPLOAD_INTERVAL = int(os.environ.get("MQTT_UPLOAD_INTERVAL") or UPLOAD_INTERVAL)
+MQTT_READY_UPLOAD_INTERVAL = int(os.environ.get("MQTT_READY_UPLOAD_INTERVAL") or 300)
+if not 1 <= MQTT_READY_UPLOAD_INTERVAL <= 3600:
+    raise SystemExit("mqtt_ready_upload_interval must be between 1 and 3600 seconds")
 if not 1 <= MQTT_UPLOAD_INTERVAL <= 3600:
     raise SystemExit("mqtt_upload_interval must be between 1 and 3600 seconds")
 MQTT_HOST = os.environ.get("MQTT_HOST")
@@ -438,12 +441,15 @@ try:
                 print(f"Status changed: {previous_state} -> {state} => Scheduling snapshot")
             previous_state = state
         interval = effective_interval(state, UPLOAD_INTERVAL, ready_interval, monitoring_enabled)
-        if (state, reason, interval) != previous_status:
+        mqtt_interval = effective_interval(state, MQTT_UPLOAD_INTERVAL, MQTT_READY_UPLOAD_INTERVAL, monitoring_enabled)
+        if (state, reason, interval, mqtt_interval) != previous_status:
             detail = f" ({reason})" if reason else ""
             print(f"Printer Status: {state}{detail} => Setting Upload Interval to {interval} sec")
-            previous_status = (state, reason, interval)
+            if MQTT_ENABLED:
+                print(f"MQTT image interval: {mqtt_interval}s")
+            previous_status = (state, reason, interval, mqtt_interval)
         upload_due = now >= max(last_upload + (10 if status_snapshot_pending else interval), retry_at)
-        mqtt_due = bool(mqtt_client and mqtt_connected and now >= last_mqtt + MQTT_UPLOAD_INTERVAL)
+        mqtt_due = bool(mqtt_client and mqtt_connected and now >= last_mqtt + mqtt_interval)
         timelapse_due = ENABLE_TIMELAPSE and now >= last_timelapse_save + TIMELAPSE_SAVE_INTERVAL
         if not (upload_due or mqtt_due or timelapse_due):
             time.sleep(0.5)

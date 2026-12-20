@@ -80,3 +80,7 @@ configuration:
   cameras.mqtt_upload_interval:
     name: MQTT Image Interval
     description: "Seconds between local MQTT images (1-3600). New template: 30; if omitted, use the normal cloud interval."
+
+  cameras.mqtt_ready_upload_interval:
+    name: MQTT Non-printing Image Interval
+    description: "Seconds between MQTT images outside PRINTING with PrusaLink monitoring (1-3600; default 300). Never shorter than the normal MQTT interval."

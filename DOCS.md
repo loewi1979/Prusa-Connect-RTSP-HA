@@ -32,6 +32,7 @@ cameras:
     upload_interval: "10s"
     mqtt_enabled: true
     mqtt_upload_interval: 30
+    mqtt_ready_upload_interval: 300
     timelapse_enabled: false
 ```
 
@@ -64,13 +65,14 @@ cameras:
 | `upload_interval` | selection | 10 | Seconds between uploads (10, 30, 60 or 600) |
 | `mqtt_enabled` | bool | true | Enable Home Assistant MQTT camera |
 | `mqtt_upload_interval` | int | normal upload interval | Independent local image interval (1–3600 seconds; new template 30) |
+| `mqtt_ready_upload_interval` | int | 300 | Local MQTT interval outside PRINTING when PrusaLink monitoring is enabled |
 | `timelapse_enabled` | bool | false | Enable timelapse capture |
 | `timelapse_save_interval` | int | 30 | Seconds between timelapse frames |
 | `timelapse_fps` | int | 24 | FPS for timelapse videos |
 
 ### Optional MQTT camera (1.5.0+)
 
-MQTT is only needed for the Home Assistant camera entity, not for Prusa Connect, PrusaLink or timelapse. Set `mqtt_enabled: false` per camera to disable MQTT connections, discovery and image publishing. If a previously discovered entity remains in Home Assistant, remove it manually if desired; retained discovery is not cleared automatically. With MQTT enabled, `mqtt_upload_interval` controls local image updates independently of cloud uploads and printer status (1–3600 seconds). New configurations suggest 30 seconds; existing configurations without the field retain their normal cloud interval. MQTT remains enabled by default for backward compatibility. Disable MQTT and timelapse if you only need Prusa Connect and want to avoid unnecessary RTSP captures while idle.
+MQTT is only needed for the Home Assistant camera entity, not for Prusa Connect, PrusaLink or timelapse. Set `mqtt_enabled: false` per camera to disable MQTT connections, discovery and image publishing. If a previously discovered entity remains in Home Assistant, remove it manually if desired; retained discovery is not cleared automatically. With MQTT enabled, `mqtt_upload_interval` controls local image updates independently of cloud uploads (1–3600 seconds). With local PrusaLink monitoring configured, PRINTING uses this normal MQTT interval; all other states including UNKNOWN use `mqtt_ready_upload_interval` (default 300 seconds, range 1–3600, never shorter than the normal MQTT interval). Without local monitoring, MQTT always uses its normal interval. Status changes trigger extra cloud snapshots, not extra MQTT publications. New configurations suggest 30 seconds; existing configurations without the field retain their normal cloud interval. MQTT remains enabled by default for backward compatibility. Disable MQTT and timelapse if you only need Prusa Connect and want to avoid unnecessary RTSP captures while idle.
 
 ## RTSP URL Examples
 

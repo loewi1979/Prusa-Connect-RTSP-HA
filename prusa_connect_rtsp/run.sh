@@ -58,6 +58,7 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     export UPLOAD_INTERVAL=$(jq -r ".cameras[$i].upload_interval // 10" $CONFIG_PATH)
     export MQTT_ENABLED=$(jq -r ".cameras[$i] | if .mqtt_enabled == null then true else .mqtt_enabled end" "$CONFIG_PATH")
     export MQTT_UPLOAD_INTERVAL=$(jq -r ".cameras[$i].mqtt_upload_interval // empty" "$CONFIG_PATH")
+    export MQTT_READY_UPLOAD_INTERVAL=$(jq -r ".cameras[$i].mqtt_ready_upload_interval // 300" "$CONFIG_PATH")
     export ENABLE_TIMELAPSE=$(jq -r ".cameras[$i].timelapse_enabled // false" $CONFIG_PATH)
     export TIMELAPSE_SAVE_INTERVAL=$(jq -r ".cameras[$i].timelapse_save_interval // 30" $CONFIG_PATH)
     export TIMELAPSE_FPS=$(jq -r ".cameras[$i].timelapse_fps // 24" $CONFIG_PATH)
@@ -91,6 +92,7 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     bashio::log.info "  MQTT enabled: ${MQTT_ENABLED}"
     if [[ "$MQTT_ENABLED" == "true" ]]; then
         bashio::log.info "  MQTT interval: ${MQTT_UPLOAD_INTERVAL:-${UPLOAD_INTERVAL%s}}s"
+        bashio::log.info "  MQTT non-printing interval: ${MQTT_READY_UPLOAD_INTERVAL}s"
     fi
     bashio::log.info "  Timelapse: ${ENABLE_TIMELAPSE}"
     bashio::log.info "-------------------------------------------"

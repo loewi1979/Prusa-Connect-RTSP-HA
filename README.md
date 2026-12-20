@@ -68,6 +68,7 @@ cameras:
     ready_upload_interval: 300
     mqtt_enabled: true
     mqtt_upload_interval: 30
+    mqtt_ready_upload_interval: 300
     timelapse_enabled: false
     timelapse_save_interval: 30
     timelapse_fps: 24
@@ -114,7 +115,7 @@ New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads
 
 ### Optional MQTT camera (1.5.0+)
 
-MQTT is only needed for the Home Assistant camera entity, not for Prusa Connect, PrusaLink or timelapse. Set `mqtt_enabled: false` per camera to disable MQTT connections, discovery and image publishing. If a previously discovered entity remains in Home Assistant, remove it manually if desired; retained discovery is not cleared automatically. With MQTT enabled, `mqtt_upload_interval` controls local image updates independently of cloud uploads and printer status (1–3600 seconds). New configurations suggest 30 seconds; existing configurations without the field retain their normal cloud interval. MQTT remains enabled by default for backward compatibility. Disable MQTT and timelapse if you only need Prusa Connect and want to avoid unnecessary RTSP captures while idle.
+MQTT is only needed for the Home Assistant camera entity, not for Prusa Connect, PrusaLink or timelapse. Set `mqtt_enabled: false` per camera to disable MQTT connections, discovery and image publishing. If a previously discovered entity remains in Home Assistant, remove it manually if desired; retained discovery is not cleared automatically. With MQTT enabled, `mqtt_upload_interval` controls local image updates independently of cloud uploads (1–3600 seconds). With local PrusaLink monitoring configured, PRINTING uses this normal MQTT interval; all other states including UNKNOWN use `mqtt_ready_upload_interval` (default 300 seconds, range 1–3600, never shorter than the normal MQTT interval). Without local monitoring, MQTT always uses its normal interval. Status changes trigger extra cloud snapshots, not extra MQTT publications. New configurations suggest 30 seconds; existing configurations without the field retain their normal cloud interval. MQTT remains enabled by default for backward compatibility. Disable MQTT and timelapse if you only need Prusa Connect and want to avoid unnecessary RTSP captures while idle.
 
 When MQTT is enabled and a broker and the Home Assistant MQTT integration are available, MQTT Discovery automatically creates a camera entity in Home Assistant. This entity displays the latest JPEG snapshot at the configured MQTT interval, not a live video stream. Find the entity under **Settings > Devices & services > MQTT** and add it to a dashboard using a Picture Entity card, for example:
 
@@ -131,7 +132,7 @@ Replace `camera.prusa_mk4s` with your actual camera entity ID. Local image rotat
 
 ### Optional local printer status monitoring
 
-Local printer status monitoring is designed to avoid unnecessary snapshot captures and cloud uploads when the printer is not actively printing. By reducing the upload frequency during idle, finished or unavailable states, the add-on reduces unnecessary processing, network traffic and requests to the Prusa Camera Service, while keeping frequent updates during printing and providing a fresh snapshot on status changes. MQTT and timelapse capture schedules remain independent, so their configured activity may still generate local processing and network traffic.
+Local printer status monitoring is designed to avoid unnecessary snapshot captures and cloud uploads when the printer is not actively printing. By reducing the upload frequency during idle, finished or unavailable states, the add-on reduces unnecessary processing, network traffic and requests to the Prusa Camera Service, while keeping frequent updates during printing and providing a fresh snapshot on status changes. MQTT uses its own status-dependent intervals; timelapse remains independent. Both may still generate local processing and network traffic.
 
 Set `prusalink_url` to the printer base URL (e.g. `http://192.168.1.50`). The add-on polls `/api/v1/status` every `printer_status_check_interval` seconds (default 10). Use `prusalink_username` and `prusalink_password` for HTTP Digest authentication, or `prusalink_api_key` for X-Api-Key authentication (takes precedence). All fields are optional. On the MK4S, look for PrusaLink credentials on the printer display under Settings > Network > PrusaLink; menu wording may vary with firmware. See [Prusa network setup](https://help.prusa3d.com/article/network-connection-core-one-l-core-one-mk4s-mk3-9s_736892).
 
