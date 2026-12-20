@@ -76,6 +76,10 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     # Host/port/path stay visible so connection problems remain diagnosable.
     RTSP_URL_SAFE=$(echo "$RTSP_URL" | sed 's|://[^/@]*@|://***:***@|')
 
+    # Log only allowlisted settings. Strip URL credentials, query and fragment.
+    PRUSALINK_URL_SAFE=$(printf "%s" "$PRUSALINK_URL" | sed 's|://[^/]*@|://***:***@|; s|[?#].*$||')
+    RTSP_URL_SAFE=$(printf "%s" "$RTSP_URL_SAFE" | sed 's|[?#].*$||')
+
     # Log configuration details
     bashio::log.info "-------------------------------------------"
     bashio::log.info "Camera ${i}: ${CAMERA_NAME}"
@@ -87,14 +91,25 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
         bashio::log.info "  Fingerprint: configured (hidden)"
     fi
     bashio::log.info "  Camera type: ${CAMERA_TYPE}"
+    bashio::log.info "  Manufacturer: ${CAMERA_MANUFACTURER:-<empty>}"
+    bashio::log.info "  Model: ${CAMERA_MODEL:-<empty>}"
     bashio::log.info "  Rotation: ${CAMERA_ROTATION_MODE} ${CAMERA_ROTATION} degrees"
     bashio::log.info "  Upload interval: ${UPLOAD_INTERVAL%s}s"
-    bashio::log.info "  MQTT enabled: ${MQTT_ENABLED}"
-    if [[ "$MQTT_ENABLED" == "true" ]]; then
-        bashio::log.info "  MQTT interval: ${MQTT_UPLOAD_INTERVAL:-${UPLOAD_INTERVAL%s}}s"
-        bashio::log.info "  MQTT non-printing interval: ${MQTT_READY_UPLOAD_INTERVAL}s"
+    bashio::log.info "  Non-printing upload interval: ${READY_UPLOAD_INTERVAL}s"
+    if [[ -n "$PRUSALINK_URL" ]]; then
+        bashio::log.info "  PrusaLink monitoring: enabled"
+        bashio::log.info "  PrusaLink URL: ${PRUSALINK_URL_SAFE}"
+    else
+        bashio::log.info "  PrusaLink monitoring: disabled"
     fi
+    bashio::log.info "  Printer status check interval: ${PRINTER_STATUS_CHECK_INTERVAL}s"
+    bashio::log.info "  MQTT enabled: ${MQTT_ENABLED}"
+    bashio::log.info "  MQTT interval: ${MQTT_UPLOAD_INTERVAL:-${UPLOAD_INTERVAL%s}}s"
+    bashio::log.info "  MQTT non-printing interval: ${MQTT_READY_UPLOAD_INTERVAL}s"
     bashio::log.info "  Timelapse: ${ENABLE_TIMELAPSE}"
+    bashio::log.info "  Timelapse save interval: ${TIMELAPSE_SAVE_INTERVAL}s"
+    bashio::log.info "  Timelapse FPS: ${TIMELAPSE_FPS}"
+    bashio::log.info "  Timelapse directory: ${TIMELAPSE_DIR}"
     bashio::log.info "-------------------------------------------"
 
     bashio::log.info "Starting camera: ${CAMERA_NAME}"
