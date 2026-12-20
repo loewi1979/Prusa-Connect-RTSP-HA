@@ -77,7 +77,12 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     bashio::log.info "-------------------------------------------"
     bashio::log.info "Camera ${i}: ${CAMERA_NAME}"
     bashio::log.info "  RTSP URL: ${RTSP_URL_SAFE}"
-    bashio::log.info "  Fingerprint: configured"
+    if [[ "$(jq -r ".cameras[$i].show_fingerprint_in_log // false" "$CONFIG_PATH")" == "true" ]]; then
+        bashio::log.info "  Camera fingerprint: ${FINGERPRINT}"
+        bashio::log.info "  Save this fingerprint securely for future reinstallation or recovery."
+    else
+        bashio::log.info "  Fingerprint: configured (hidden)"
+    fi
     bashio::log.info "  Camera type: ${CAMERA_TYPE}"
     bashio::log.info "  Rotation: ${CAMERA_ROTATION_MODE} ${CAMERA_ROTATION} degrees"
     bashio::log.info "  Upload interval: ${UPLOAD_INTERVAL%s}s"

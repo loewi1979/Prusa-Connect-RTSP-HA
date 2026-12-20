@@ -2,6 +2,8 @@
 
 ## [1.4.9] - 2026-12-20
 
+- Add optional per-camera fingerprint logging at startup, disabled by default.
+
 - Schedule a fresh snapshot on every observed local status transition, including UNKNOWN and recovery, subject to the 10s minimum and cloud retry deadline. Rapid transitions coalesce into the latest snapshot.
 
 - Set initial non-printing interval to 300s and status polling to 10s.

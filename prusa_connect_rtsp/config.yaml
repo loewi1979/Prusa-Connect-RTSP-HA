@@ -18,6 +18,7 @@ options:
     - name: ""
       rtsp_url: "rtsp://USER:PASS@IP:554/h264Preview_03_main"
       token: ""
+      show_fingerprint_in_log: false
       camera_type: LINK
       manufacturer: ""
       model: ""
@@ -36,6 +37,7 @@ schema:
       rtsp_url: url
       token: password
       fingerprint: "str?"
+      show_fingerprint_in_log: "bool?"
       prusalink_url: "url?"
       prusalink_username: "str?"
       prusalink_password: "password?"
