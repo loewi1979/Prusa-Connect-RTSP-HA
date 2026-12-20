@@ -6,17 +6,23 @@ Stream RTSP camera feeds to Prusa Connect using the **Prusa Camera Service v1 AP
 
 ## Important fork notes
 
+Current documented version: **1.4.9**.
+
 - **v1.4.0** updates camera registration and JPEG uploads to the current Camera Service v1 API.
 - Install this repository URL in Home Assistant Add-on Store. This fork **builds locally** instead of pulling the original owner's prebuilt container images.
-- Supported `upload_interval`: **10, 30, 60, 600** seconds; max JPEG size 1 MB.
+- Supported `upload_interval`: **10s, 30s, 60s, 600s**; max JPEG size 1 MB.
 - **New camera/token:** start the add-on within 15 minutes; keep the saved fingerprint stable.
-- This is an unverified community fork until tested against a real Prusa Connect camera.
+- Community fork, tested by the maintainer with an Original Prusa MK4S and Reolink Argus MagiCam via Home Hub Mini. Other printer/camera combinations are not necessarily verified.
 - Source: [Prusa Camera Service documentation](https://camera-service.prusa3d.com/docs/).
 
 ## Features
 
 - **Multi-camera support**: Configure multiple cameras, each with its own Prusa Connect credentials
 - **Password-protected tokens**: Prusa Connect tokens are hidden in the UI
+- **Stable camera identity**: Token-based fingerprint storage and optional startup logging for recovery
+- **Camera metadata and rotation**: Configurable camera type, manufacturer, model and local or Prusa-side rotation
+- **Adaptive uploads**: Optional local PrusaLink status monitoring and snapshots on status changes
+- **Home Assistant MQTT camera**: Automatic discovery when an MQTT broker is available
 - **Timelapse support**: Optional frame capture for timelapse video generation
 - **Upstream drift tracking**: a GitHub Actions workflow reports when upstream
   Prusa-Connect-RTSP changes, for review and hand-merging — it never overwrites
@@ -52,7 +58,22 @@ cameras:
     rtsp_url: "rtsp://192.168.1.100:554/stream"
     token: "your-prusa-connect-token"
     upload_interval: "10s"
+    camera_type: LINK
+    manufacturer: ""
+    model: ""
+    rotation_mode: LOCAL
+    rotation: "0"
+    show_fingerprint_in_log: false
+    printer_status_check_interval: 10
+    ready_upload_interval: 300
     timelapse_enabled: false
+    timelapse_save_interval: 30
+    timelapse_fps: 24
+    # fingerprint: "saved-fingerprint"  # optional recovery override
+    # prusalink_url: "http://192.168.1.50"
+    # prusalink_username: "maker"
+    # prusalink_password: "your-password"
+    # prusalink_api_key: "your-api-key"  # alternative; takes precedence
 ```
 
 ### Snapshot upload interval and API rate limit
@@ -85,6 +106,22 @@ rtsp://USER:PASS@IP:554/h264Preview_03_main
 
 Enable RTSP on the hub and replace the placeholders with your own connection details. Test the URL in VLC before configuring the add-on.
 
+### Rotation and camera defaults (1.4.2+)
+
+New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads, timelapse disabled, 30-second frame interval and 24 FPS. LINK avoids the misleading WEB control warning in a tested installation; it does not implement remote control. Existing explicit camera types are retained. LOCAL rotates pixels before MQTT, timelapse and upload, and sends rotation 0 to Prusa. PRUSA sends the configured angle as metadata without rotating pixels; Prusa may ignore it. Missing rotation_mode defaults to LOCAL. See the Reolink RTSP example above. Home Assistant controls the visual list editor; additional entries may not visibly prefill defaults, but omitted optional settings use the defaults at runtime.
+
+### Optional local printer status monitoring
+
+Set `prusalink_url` to the printer base URL (e.g. `http://192.168.1.50`). The add-on polls `/api/v1/status` every `printer_status_check_interval` seconds (default 10). Use `prusalink_username` and `prusalink_password` for HTTP Digest authentication, or `prusalink_api_key` for X-Api-Key authentication (takes precedence). All fields are optional. On the MK4S, look for PrusaLink credentials on the printer display under Settings > Network > PrusaLink; menu wording may vary with firmware. See [Prusa network setup](https://help.prusa3d.com/article/network-connection-core-one-l-core-one-mk4s-mk3-9s_736892).
+
+With local monitoring configured, PRINTING uses the normal upload interval. All other states, including UNKNOWN, use `ready_upload_interval` (default 300 seconds, allowed range 60–3600 seconds, never shorter than the normal interval). Every observed local status transition schedules a fresh snapshot at the next permitted time (minimum 10 seconds after the last attempt and subject to cloud backoff). Rapid transitions coalesce into one latest snapshot. After success, the regular interval for the current state applies. Without local monitoring, the normal interval remains unchanged. MQTT and timelapse retain separate capture deadlines. Cloud upload failures still trigger exponential backoff.
+
+**Upgrade note (1.4.9):** If Home Assistant previously saved `ready_upload_interval: 10`, change it to `300` in the existing configuration. The schema now requires 60–3600 seconds; runtime falls back to 300 for legacy values below 60. No camera recreation is needed.
+
+### Back up your camera fingerprint
+
+Enable `show_fingerprint_in_log: true` for the camera and restart the add-on to display its fingerprint once at startup. Save the original token and fingerprint securely (for example in a password manager), then disable the option again. After reinstalling, configure the original token and set the optional `fingerprint` field to the saved value. Old add-on logs may not survive uninstalling. Do not share logs containing fingerprints or credentials. This option does not enable token or password logging.
+
 ## Troubleshooting
 
 ### Images fail to upload
@@ -98,19 +135,17 @@ Verify the camera token and original fingerprint. If the original fingerprint ca
 
 This can occur after reinstalling the add-on if its stored fingerprint was lost. If the original fingerprint is still available, restore it instead of creating a new token. Never share tokens or fingerprints in public logs or issue reports.
 
-### Camera images don't appear in Prusa Connect while the printer is off
+### Printer offline or upload failures
 
-This is expected. Prusa Connect only accepts and displays webcam snapshots while
-the associated printer is **online**. The add-on keeps capturing and uploading
-frames regardless, but Prusa's server rejects them until the printer reconnects —
-so the snapshot simply stops updating in Connect until the printer is back on.
+Prusa Connect can continue accepting snapshots even when the associated printer is offline (observed with the MK4S). Local PrusaLink monitoring is therefore recommended to reduce unnecessary cloud uploads. With monitoring enabled, UNKNOWN uses the non-printing interval.
 
-To avoid flooding the log and hammering Prusa's endpoint during this time, the
-add-on automatically backs off: after several consecutive rejected uploads it
-progressively increases the interval between attempts (up to 5 minutes), logs a
-single "backing off" message, and returns to the normal `upload_interval` with an
-"uploads resumed" message as soon as the printer comes back online. No action is
-needed — images resume on their own.
+After repeated failed cloud uploads, the add-on increases the retry interval exponentially, normally up to 300 seconds (never below the configured normal interval). Successful uploads clear the backoff. MQTT and timelapse retain separate capture deadlines.
+
+### Configuration changes are not saved in the visual editor
+
+If changes to individual cameras in the visual editor are lost, try a private browser window. If that works, clear Home Assistant site data in the normal browser and sign in again. This removes local browser settings, not server configuration. YAML editing is an alternative.
+
+**Upgrade to 1.4.3:** If Home Assistant rejects a previous numeric upload interval, select the new dropdown value or edit YAML to use `upload_interval: "10s"` (or `"30s"`, `"60s"`, `"600s"`). Runtime parsing still accepts legacy numeric values.
 
 ## Credits
 
@@ -120,24 +155,3 @@ This add-on wraps [Prusa-Connect-RTSP](https://github.com/Knopersikcuo/Prusa-Con
 
 This project is provided as-is. See the upstream project for license details.
 
-Version 1.4.1 adds token-based camera identity and optional camera metadata. See add-on documentation for migration precautions and experimental camera types.
-
-## Rotation and camera defaults (1.4.2+)
-
-New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads, timelapse disabled, 30-second frame interval and 24 FPS. LINK avoids the misleading WEB control warning in a tested installation; it does not implement remote control. Existing explicit camera types are retained. LOCAL rotates pixels before MQTT, timelapse and upload, and sends rotation 0 to Prusa. PRUSA sends the configured angle as metadata without rotating pixels; Prusa may ignore it. Missing rotation_mode defaults to LOCAL. See the Reolink RTSP example above. Home Assistant controls the visual list editor; additional entries may not visibly prefill defaults, but omitted optional settings use the defaults at runtime.
-
-If changes to individual cameras in the visual editor are lost, try a private browser window. If that works, clear Home Assistant site data in the normal browser and sign in again. This removes local browser settings, not server configuration. YAML editing is an alternative.
-
-**Upgrade to 1.4.3:** If Home Assistant rejects a previous numeric upload interval, select the new dropdown value or edit YAML to use `upload_interval: "10s"` (or `"30s"`, `"60s"`, `"600s"`). Runtime parsing still accepts legacy numeric values.
-
-### Optional local printer status monitoring
-
-Set `prusalink_url` to the printer base URL (e.g. `http://192.168.1.50`). The add-on polls `/api/v1/status` every `printer_status_check_interval` seconds (default 10). Use `prusalink_username` and `prusalink_password` for HTTP Digest authentication, or `prusalink_api_key` for X-Api-Key authentication (takes precedence). All fields are optional.
-
-With local monitoring configured, PRINTING uses the normal upload interval. All other states, including UNKNOWN, use `ready_upload_interval` (default 300 seconds, allowed range 60–3600 seconds, never shorter than the normal interval). Every observed local status transition schedules a fresh snapshot at the next permitted time (minimum 10 seconds after the last attempt and subject to cloud backoff). Rapid transitions coalesce into one latest snapshot. After success, the regular interval for the current state applies. Without local monitoring, the normal interval remains unchanged. MQTT and timelapse retain separate capture deadlines. Cloud upload failures still trigger exponential backoff.
-
-**Upgrade note (1.4.9):** If Home Assistant previously saved `ready_upload_interval: 10`, change it to `300` in the existing configuration. The schema now requires 60–3600 seconds; runtime falls back to 300 for legacy values below 60. No camera recreation is needed.
-
-### Back up your camera fingerprint
-
-Enable `show_fingerprint_in_log: true` for the camera and restart the add-on to display its fingerprint once at startup. Save the original token and fingerprint securely (for example in a password manager), then disable the option again. After reinstalling, configure the original token and set the optional `fingerprint` field to the saved value. Old add-on logs may not survive uninstalling. Do not share logs containing fingerprints or credentials. This option does not enable token or password logging.
