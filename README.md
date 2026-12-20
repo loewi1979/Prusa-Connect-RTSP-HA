@@ -116,6 +116,19 @@ New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads
 
 MQTT is only needed for the Home Assistant camera entity, not for Prusa Connect, PrusaLink or timelapse. Set `mqtt_enabled: false` per camera to disable MQTT connections, discovery and image publishing. If a previously discovered entity remains in Home Assistant, remove it manually if desired; retained discovery is not cleared automatically. With MQTT enabled, `mqtt_upload_interval` controls local image updates independently of cloud uploads and printer status (1–3600 seconds). New configurations suggest 30 seconds; existing configurations without the field retain their normal cloud interval. MQTT remains enabled by default for backward compatibility. Disable MQTT and timelapse if you only need Prusa Connect and want to avoid unnecessary RTSP captures while idle.
 
+When MQTT is enabled and a broker and the Home Assistant MQTT integration are available, MQTT Discovery automatically creates a camera entity in Home Assistant. This entity displays the latest JPEG snapshot at the configured MQTT interval, not a live video stream. Find the entity under **Settings > Devices & services > MQTT** and add it to a dashboard using a Picture Entity card, for example:
+
+```yaml
+type: picture-entity
+entity: camera.prusa_mk4s
+name: Prusa MK4S
+show_name: true
+show_state: false
+camera_view: auto
+```
+
+Replace `camera.prusa_mk4s` with your actual camera entity ID. Local image rotation also applies to MQTT snapshots.
+
 ### Optional local printer status monitoring
 
 Local printer status monitoring is designed to avoid unnecessary snapshot captures and cloud uploads when the printer is not actively printing. By reducing the upload frequency during idle, finished or unavailable states, the add-on reduces unnecessary processing, network traffic and requests to the Prusa Camera Service, while keeping frequent updates during printing and providing a fresh snapshot on status changes. MQTT and timelapse capture schedules remain independent, so their configured activity may still generate local processing and network traffic.
