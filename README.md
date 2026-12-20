@@ -55,6 +55,21 @@ cameras:
     timelapse_enabled: false
 ```
 
+### Snapshot upload interval and API rate limit
+
+The [Prusa Camera Service snapshot documentation](https://camera-service.prusa3d.com/docs/guide/snapshots) specifies a maximum of **6 snapshot uploads per minute per camera**. Use an interval of at least **10 seconds**.
+
+The add-on supports the following intervals, matching the API trigger schemes:
+
+| Upload interval (seconds) | Trigger scheme |
+| --- | --- |
+| 10 (default) | TEN_SEC |
+| 30 | THIRTY_SEC |
+| 60 | SIXTY_SEC |
+| 600 | TEN_MIN |
+
+Home Assistant validates the integer range (10–600 seconds). The add-on additionally rejects values other than 10, 30, 60 or 600 at startup. If omitted, the interval defaults to 10 seconds. Actual updates may take longer due to capture, processing, network latency or retry backoff. Only the latest snapshot is retained by Prusa.
+
 ### RTSP example: Reolink Home Hub Mini with Argus MagiCam
 
 Tested with a Reolink Argus MagiCam connected to channel 3 of a Reolink Home Hub Mini and powered via USB-C.
