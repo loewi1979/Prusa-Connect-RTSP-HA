@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.8] - 2026-12-20
+
+- With local monitoring enabled, use normal uploads only while PRINTING; slow down all other states including UNKNOWN.
+- Upload one final snapshot on FINISHED, then use the slow interval. Preserve cloud retry deadlines and behavior without local monitoring.
+
 ## [1.4.7] - 2026-12-20
 
 - Log effective cloud upload interval alongside printer status and configured intervals at startup.

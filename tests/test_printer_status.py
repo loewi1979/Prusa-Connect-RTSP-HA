@@ -10,8 +10,11 @@ class PrinterStatusTests(unittest.TestCase):
         for state in ("READY", "IDLE"):
             self.assertEqual(effective_interval(state, 10, 300), 300)
             self.assertEqual(effective_interval(state, 600, 300), 600)
-        for state in ("PRINTING", "FINISHED", "PAUSED", "UNKNOWN", "ERROR"):
-            self.assertEqual(effective_interval(state, 10, 300), 10)
+        for state in ("FINISHED", "PAUSED", "UNKNOWN", "ERROR", "STOPPED"):
+            self.assertEqual(effective_interval(state, 10, 300), 300)
+        self.assertEqual(effective_interval("PRINTING", 10, 300), 10)
+        self.assertEqual(effective_interval("UNKNOWN", 10, 300, False), 10)
+        self.assertEqual(effective_interval("FINISHED", 30, 300, True, True), 10)
 
     @patch("printer_status.requests.get")
     def test_status(self, get):

@@ -66,5 +66,5 @@ configuration:
     description: "Seconds between local status checks; default 10"
 
   cameras.ready_upload_interval:
-    name: Ready / Idle Upload Interval
-    description: "Seconds between cloud uploads in READY or IDLE; default 300, never below normal interval"
+    name: Non-printing Upload Interval
+    description: "Seconds between cloud uploads outside PRINTING; default 300, never below normal interval"

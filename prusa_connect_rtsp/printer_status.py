@@ -16,8 +16,12 @@ def fetch_state(url, username="", password="", api_key=""):
     except (requests.RequestException, ValueError, AttributeError):
         return "UNKNOWN", "local status unavailable"
 
-def effective_interval(state, normal, ready):
-    return max(normal, ready) if state in ("READY", "IDLE") else normal
+def effective_interval(state, normal, ready, monitoring_enabled=True, finished_pending=False):
+    if not monitoring_enabled or state == "PRINTING":
+        return normal
+    if state == "FINISHED" and finished_pending:
+        return 10
+    return max(normal, ready)
 
 class PrinterMonitor:
     def __init__(self, url, username, password, api_key, interval):

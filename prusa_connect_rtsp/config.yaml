@@ -1,5 +1,5 @@
 name: "Prusa Connect RTSP Camera (v1 API)"
-version: "1.4.7"
+version: "1.4.8"
 slug: "prusa_connect_rtsp"
 description: "Stream RTSP cameras to Prusa Connect for 3D printer monitoring"
 arch:

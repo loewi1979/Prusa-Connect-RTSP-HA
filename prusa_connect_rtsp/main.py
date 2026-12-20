@@ -406,7 +406,7 @@ monitor = PrinterMonitor(
     int(os.environ.get("PRINTER_STATUS_CHECK_INTERVAL", "10")),
 )
 ready_interval = int(os.environ.get("READY_UPLOAD_INTERVAL", "300"))
-print(f"Upload configuration: normal={UPLOAD_INTERVAL}s, READY/IDLE={max(UPLOAD_INTERVAL, ready_interval)}s")
+print(f"Upload configuration: normal={UPLOAD_INTERVAL}s, non-printing={max(UPLOAD_INTERVAL, ready_interval)}s")
 last_upload = float("-inf")
 retry_at = 0
 last_capture = float("-inf")
@@ -415,17 +415,23 @@ last_mqtt = float("-inf")
 last_timelapse_save = float("-inf")
 monitor.start()
 previous_status = None
+previous_state = None
+finished_pending = False
+monitoring_enabled = bool(monitor.args[0])
 
 try:
     while True:
         now = time.monotonic()
         state, reason = monitor.status
-        interval = effective_interval(state, UPLOAD_INTERVAL, ready_interval)
+        if state != previous_state:
+            finished_pending = monitoring_enabled and state == "FINISHED"
+            previous_state = state
+        interval = effective_interval(state, UPLOAD_INTERVAL, ready_interval, monitoring_enabled, finished_pending)
         if (state, reason, interval) != previous_status:
             detail = f" ({reason})" if reason else ""
             print(f"Printer Status: {state}{detail} => Setting Upload Interval to {interval} sec")
             previous_status = (state, reason, interval)
-        upload_due = now >= max(last_upload + interval, retry_at)
+        upload_due = now >= max(last_upload + (10 if finished_pending else interval), retry_at)
         mqtt_due = bool(mqtt_client and mqtt_connected and now >= last_mqtt + UPLOAD_INTERVAL)
         timelapse_due = ENABLE_TIMELAPSE and now >= last_timelapse_save + TIMELAPSE_SAVE_INTERVAL
         if not (upload_due or mqtt_due or timelapse_due):
@@ -473,8 +479,12 @@ try:
                 print(f"⚠️ MQTT publish failed: {e}")
 
         # Recheck after capture: the polling thread may have changed state.
-        interval = effective_interval(monitor.status[0], UPLOAD_INTERVAL, ready_interval)
-        if time.monotonic() < max(last_upload + interval, retry_at):
+        state, reason = monitor.status
+        if state != previous_state:
+            finished_pending = monitoring_enabled and state == "FINISHED"
+            previous_state = state
+        interval = effective_interval(state, UPLOAD_INTERVAL, ready_interval, monitoring_enabled, finished_pending)
+        if time.monotonic() < max(last_upload + (10 if finished_pending else interval), retry_at):
             continue
         last_upload = time.monotonic()
         # Send frame using new HTTP session
@@ -484,6 +494,9 @@ try:
 
         if success and status_code == 200:
             successful_uploads += 1
+            if finished_pending and state == "FINISHED":
+                finished_pending = False
+                print(f"Final FINISHED snapshot uploaded => Setting Upload Interval to {max(UPLOAD_INTERVAL, ready_interval)} sec")
             if backoff_active:
                 print("✅ Uploads accepted again — resuming normal interval")
                 backoff_active = False
