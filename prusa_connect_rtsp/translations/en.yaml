@@ -9,7 +9,7 @@ configuration:
 
   cameras.rtsp_url:
     name: RTSP URL
-    description: The RTSP stream URL (e.g., rtsp://user:pass@192.168.1.100/stream)
+    description: The RTSP stream URL (e.g., rtsp://USER:PASS@IP:554/h264Preview_03_main)
 
   cameras.token:
     name: Prusa Connect Token
@@ -21,7 +21,7 @@ configuration:
 
   cameras.upload_interval:
     name: Upload Interval
-    description: Seconds between frame uploads to Prusa Connect (1-300)
+    description: Seconds between frame uploads to Prusa Connect (10, 30, 60 or 600; default 10)
 
   cameras.timelapse_enabled:
     name: Enable Timelapse
@@ -29,8 +29,18 @@ configuration:
 
   cameras.timelapse_save_interval:
     name: Timelapse Save Interval
-    description: Seconds between timelapse frame captures (10-3600)
+    description: Seconds between timelapse frame captures (10-3600; default 30)
 
   cameras.timelapse_fps:
     name: Timelapse FPS
-    description: Frames per second for generated timelapse videos (1-60)
+    description: Frames per second for generated timelapse videos (1-60; default 24)
+
+  cameras.camera_type:
+    name: Camera Type
+    description: LINK recommended; default LINK.
+  cameras.rotation_mode:
+    name: Rotation Mode
+    description: LOCAL rotates pixels; PRUSA sends rotation metadata. Default LOCAL.
+  cameras.rotation:
+    name: Rotation
+    description: Clockwise angle in degrees. Default 0.

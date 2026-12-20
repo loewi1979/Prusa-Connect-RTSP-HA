@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.2] - 2026-12-20
+
+- Add LOCAL (default) and PRUSA rotation modes; local rotation affects snapshots, MQTT and timelapse.
+- Default camera type LINK; existing explicit camera types remain unchanged.
+- Add RTSP example and defaults for optional upload and timelapse settings.
+- Document browser site-data workaround for visual editor issues.
+
 ## [1.4.1] - 2026-12-20
 
 - Persist fingerprints by token hash instead of camera name; migrate matching legacy files.

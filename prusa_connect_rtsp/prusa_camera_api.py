@@ -2,15 +2,15 @@
 import requests
 
 API_ROOT = "https://camera-service.prusa3d.com/v1"
-USER_AGENT = "PrusaConnectRTSPHA/1.4.1"
+USER_AGENT = "PrusaConnectRTSPHA/1.4.2"
 MAX_JPEG_BYTES = 1_000_000
 TRIGGER_SCHEMES = {10: "TEN_SEC", 30: "THIRTY_SEC", 60: "SIXTY_SEC", 600: "TEN_MIN"}
 
 
-def camera_info_payload(name, upload_interval, camera_type='WEB', manufacturer='Community', model='Home Assistant RTSP bridge', rotation=0, resolution=None):
+def camera_info_payload(name, upload_interval, camera_type='LINK', manufacturer='Community', model='Home Assistant RTSP bridge', rotation=0, resolution=None):
     """Build only fields allowed by the strict Camera Service v1 schema.
 
-    The API lacks a general RTSP camera type. WEB is used for this software
+    The API lacks a general RTSP camera type. LINK is used for this software
     gateway, not as a claim about the physical RTSP camera's hardware.
     """
     if upload_interval not in TRIGGER_SCHEMES:
@@ -28,7 +28,7 @@ def camera_info_payload(name, upload_interval, camera_type='WEB', manufacturer='
         "features": ["snapshot"],
         "device": {
             "type": camera_type,
-            "firmware_version": "1.4.1",
+            "firmware_version": "1.4.2",
             "hardware_version": "RTSP bridge v1",
             "manufacturer": manufacturer,
             "model": model,

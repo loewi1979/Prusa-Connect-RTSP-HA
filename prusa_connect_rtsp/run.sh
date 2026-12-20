@@ -53,9 +53,10 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     export CAMERA_TYPE=$(jq -r ".cameras[$i].camera_type // \"WEB\"" "$CONFIG_PATH")
     export CAMERA_MANUFACTURER=$(jq -r ".cameras[$i].manufacturer // \"Community\"" "$CONFIG_PATH")
     export CAMERA_MODEL=$(jq -r ".cameras[$i].model // \"Home Assistant RTSP bridge\"" "$CONFIG_PATH")
+    export CAMERA_ROTATION_MODE=$(jq -r ".cameras[$i].rotation_mode // \"LOCAL\"" "$CONFIG_PATH")
     export CAMERA_ROTATION=$(jq -r ".cameras[$i].rotation // \"0\"" "$CONFIG_PATH")
-    export UPLOAD_INTERVAL=$(jq -r ".cameras[$i].upload_interval" $CONFIG_PATH)
-    export ENABLE_TIMELAPSE=$(jq -r ".cameras[$i].timelapse_enabled" $CONFIG_PATH)
+    export UPLOAD_INTERVAL=$(jq -r ".cameras[$i].upload_interval // 10" $CONFIG_PATH)
+    export ENABLE_TIMELAPSE=$(jq -r ".cameras[$i].timelapse_enabled // false" $CONFIG_PATH)
     export TIMELAPSE_SAVE_INTERVAL=$(jq -r ".cameras[$i].timelapse_save_interval // 30" $CONFIG_PATH)
     export TIMELAPSE_FPS=$(jq -r ".cameras[$i].timelapse_fps // 24" $CONFIG_PATH)
     export TIMELAPSE_DIR="/share/prusa_connect_rtsp/${CAMERA_SLUG}"
@@ -72,6 +73,7 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     bashio::log.info "  RTSP URL: ${RTSP_URL_SAFE}"
     bashio::log.info "  Fingerprint: ${FINGERPRINT}"
     bashio::log.info "  Camera type: ${CAMERA_TYPE}"
+    bashio::log.info "  Rotation: ${CAMERA_ROTATION_MODE} ${CAMERA_ROTATION} degrees"
     bashio::log.info "  Upload interval: ${UPLOAD_INTERVAL}s"
     bashio::log.info "  Timelapse: ${ENABLE_TIMELAPSE}"
     bashio::log.info "-------------------------------------------"

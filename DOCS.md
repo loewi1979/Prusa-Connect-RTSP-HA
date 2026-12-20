@@ -29,7 +29,7 @@ cameras:
   - name: "My Printer"
     rtsp_url: "rtsp://192.168.1.100:554/stream"
     token: "your-prusa-connect-token"
-    upload_interval: 5
+    upload_interval: 10
     timelapse_enabled: false
 ```
 
@@ -40,7 +40,7 @@ cameras:
   - name: "Printer 1 - MK4"
     rtsp_url: "rtsp://user:pass@192.168.1.100:554/ch0"
     token: "token-for-printer-1"
-    upload_interval: 5
+    upload_interval: 10
     timelapse_enabled: true
     timelapse_save_interval: 30
     timelapse_fps: 24
@@ -59,7 +59,7 @@ cameras:
 | `rtsp_url` | url | required | RTSP stream URL |
 | `token` | password | required | Prusa Connect camera token |
 | `fingerprint` | string | auto | Auto-generated. Only set to override. |
-| `upload_interval` | int | 5 | Seconds between uploads (1-300) |
+| `upload_interval` | int | 10 | Seconds between uploads (10, 30, 60 or 600) |
 | `timelapse_enabled` | bool | false | Enable timelapse capture |
 | `timelapse_save_interval` | int | 30 | Seconds between timelapse frames |
 | `timelapse_fps` | int | 24 | FPS for timelapse videos |
@@ -115,7 +115,7 @@ Timelapse videos are generated when the add-on stops or restarts.
 ### 429 Rate limit errors
 
 - Increase `upload_interval` to reduce request frequency
-- Prusa Connect recommends at least 5 seconds between uploads
+- Prusa Connect recommends at least 10 seconds between uploads
 
 ### High CPU usage
 
@@ -126,3 +126,9 @@ Timelapse videos are generated when the add-on stops or restarts.
 
 - [GitHub Issues](https://github.com/schmacka/Prusa-Connect-RTSP-HA/issues)
 - [Upstream Project](https://github.com/Knopersikcuo/Prusa-Connect-RTSP)
+
+## Rotation and camera defaults (1.4.2)
+
+New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads, timelapse disabled, 30-second frame interval and 24 FPS. LINK avoids the misleading WEB control warning in a tested installation; it does not implement remote control. Existing explicit camera types are retained. LOCAL rotates pixels before MQTT, timelapse and upload, and sends rotation 0 to Prusa. PRUSA sends the configured angle as metadata without rotating pixels; Prusa may ignore it. Missing rotation_mode defaults to LOCAL. Example RTSP URL: `rtsp://USER:PASS@IP:554/h264Preview_03_main` (replace placeholders). Home Assistant controls the visual list editor; additional entries may not visibly prefill defaults, but omitted optional settings use the defaults at runtime.
+
+If changes to individual cameras in the visual editor are lost, try a private browser window. If that works, clear Home Assistant site data in the normal browser and sign in again. This removes local browser settings, not server configuration. YAML editing is an alternative.

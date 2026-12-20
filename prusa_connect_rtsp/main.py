@@ -5,6 +5,7 @@ import time
 import json
 from datetime import datetime
 import glob
+from rotation import Rotation
 from prusa_camera_api import PrusaCameraService, MAX_JPEG_BYTES, TRIGGER_SCHEMES
 
 # Number of times / delay to retry the initial camera connection at startup.
@@ -17,6 +18,8 @@ CONNECT_RETRY_DELAY = int(os.environ.get("CONNECT_RETRY_DELAY", "10"))
 TOKEN = os.environ.get("TOKEN", "YOUR_TOKEN_HERE")
 FINGERPRINT = os.environ.get("FINGERPRINT", "YOUR_FINGERPRINT_HERE")
 RTSP_URL = os.environ.get("RTSP_URL")
+
+ROTATION = Rotation(os.environ.get("CAMERA_ROTATION_MODE", "LOCAL"), int(os.environ.get("CAMERA_ROTATION", "0")))
 
 # Upload frequency configuration (in seconds)
 UPLOAD_INTERVAL = int(os.environ.get("UPLOAD_INTERVAL", "10"))
@@ -180,7 +183,7 @@ def capture_frame_from_camera():
         # Get final frame
         ret, frame = cap.read()
         if ret:
-            return frame
+            return ROTATION.apply(frame, cv2)
         else:
             print("❌ Cannot capture frame from camera")
             return None
@@ -372,10 +375,10 @@ height, width = test_frame.shape[:2]
 try:
     registration = prusa_service.register(
         CAMERA_NAME, UPLOAD_INTERVAL,
-        camera_type=os.environ.get("CAMERA_TYPE", "WEB"),
-        manufacturer=os.environ.get("CAMERA_MANUFACTURER", "Community"),
-        model=os.environ.get("CAMERA_MODEL", "Home Assistant RTSP bridge"),
-        rotation=int(os.environ.get("CAMERA_ROTATION", "0")),
+        camera_type=os.environ.get("CAMERA_TYPE", "LINK"),
+        manufacturer=os.environ.get("CAMERA_MANUFACTURER") or "Community",
+        model=os.environ.get("CAMERA_MODEL") or "Home Assistant RTSP bridge",
+        rotation=ROTATION.prusa_angle,
         resolution=(width, height),
     )
     if registration.status_code != 200:

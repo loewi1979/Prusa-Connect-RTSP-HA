@@ -35,7 +35,7 @@ class CameraServiceTests(unittest.TestCase):
         data = camera_info_payload("A" * 50, 30)
         self.assertEqual(set(data), {"config", "device", "features"})
         self.assertEqual(len(data["config"]["name"]), 32)
-        self.assertEqual(data["device"]["type"], "WEB")
+        self.assertEqual(data["device"]["type"], "LINK")
         self.assertTrue(data["device"]["firmware_version"])
         self.assertTrue(data["device"]["hardware_version"])
 

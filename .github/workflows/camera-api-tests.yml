@@ -1,6 +1,12 @@
 name: Camera Service API tests
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'prusa_connect_rtsp/**'
+      - 'tests/**'
+      - '.github/workflows/camera-api-tests.yml'
   pull_request:
     paths:
       - 'prusa_connect_rtsp/**'
@@ -21,4 +27,4 @@ jobs:
       - name: Run offline API tests
         run: python -m unittest discover -s tests -v
       - name: Syntax check
-        run: python -m compileall -q prusa_connect_rtsp/main.py prusa_connect_rtsp/prusa_camera_api.py
+        run: python -m compileall -q prusa_connect_rtsp

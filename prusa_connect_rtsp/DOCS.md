@@ -26,7 +26,7 @@ This fork uses the current `https://camera-service.prusa3d.com/v1` endpoints:
 `PUT /camera-info` at startup, then `PUT /snapshot` for JPEG frames.
 Camera registration errors are logged separately from snapshot errors.
 The API has no general RTSP camera type: this software gateway identifies as
-`WEB`. JPEG snapshots are kept below 1 MB.
+`LINK`. JPEG snapshots are kept below 1 MB.
 
 ## Configuration
 
@@ -139,4 +139,10 @@ Timelapse videos are generated when the add-on stops or restarts.
 
 Before upgrading, restore the last working camera name or set its original fingerprint explicitly. Legacy files are named by camera name; if already renamed, the old token association cannot be inferred safely. After one successful migration, renaming does not change the fingerprint. A new token normally receives a new identity. An explicit fingerprint overrides the stored value.
 
-Optional settings: `camera_type` (WEB default, ESP32, Buddy3D, LINK, INTERNAL), `manufacturer`, `model`, and `rotation` (quoted 0, 90, 180, 270). Rotation is metadata only; it does not rotate JPEG pixels. Source resolution is detected at startup; compressed snapshots may be smaller. Camera type changes classification only, not remote control capability. MQTT entity names still depend on the camera name.
+Optional settings: `camera_type` (LINK default, ESP32, Buddy3D, LINK, INTERNAL), `manufacturer`, `model`, and `rotation` (quoted 0, 90, 180, 270). See rotation modes below. Source resolution is detected at startup; compressed snapshots may be smaller. Camera type changes classification only, not remote control capability. MQTT entity names still depend on the camera name.
+
+## Rotation and camera defaults (1.4.2)
+
+New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads, timelapse disabled, 30-second frame interval and 24 FPS. LINK avoids the misleading WEB control warning in a tested installation; it does not implement remote control. Existing explicit camera types are retained. LOCAL rotates pixels before MQTT, timelapse and upload, and sends rotation 0 to Prusa. PRUSA sends the configured angle as metadata without rotating pixels; Prusa may ignore it. Missing rotation_mode defaults to LOCAL. Example RTSP URL: `rtsp://USER:PASS@IP:554/h264Preview_03_main` (replace placeholders). Home Assistant controls the visual list editor; additional entries may not visibly prefill defaults, but omitted optional settings use the defaults at runtime.
+
+If changes to individual cameras in the visual editor are lost, try a private browser window. If that works, clear Home Assistant site data in the normal browser and sign in again. This removes local browser settings, not server configuration. YAML editing is an alternative.
