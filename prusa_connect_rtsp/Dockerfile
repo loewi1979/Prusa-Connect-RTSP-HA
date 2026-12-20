@@ -15,6 +15,7 @@ RUN apk add --no-cache \
 
 # Copy application files
 COPY main.py /
+COPY printer_status.py /
 COPY rotation.py /
 COPY prusa_camera_api.py /
 COPY fingerprints.py /

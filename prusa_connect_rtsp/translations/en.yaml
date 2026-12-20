@@ -44,3 +44,27 @@ configuration:
   cameras.rotation:
     name: Rotation
     description: Clockwise angle in degrees. Default 0.
+
+  cameras.prusalink_url:
+    name: PrusaLink URL
+    description: "Optional local printer base URL, e.g. http://192.168.1.50"
+
+  cameras.prusalink_username:
+    name: PrusaLink Username
+    description: "Optional digest authentication username"
+
+  cameras.prusalink_password:
+    name: PrusaLink Password
+    description: "Optional digest authentication password"
+
+  cameras.prusalink_api_key:
+    name: PrusaLink API Key
+    description: "Optional alternative to username/password; takes precedence"
+
+  cameras.printer_status_check_interval:
+    name: Printer Status Check Interval
+    description: "Seconds between local status checks; default 10"
+
+  cameras.ready_upload_interval:
+    name: Ready / Idle Upload Interval
+    description: "Seconds between cloud uploads in READY or IDLE; default 300, never below normal interval"

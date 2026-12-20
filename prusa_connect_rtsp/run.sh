@@ -59,6 +59,12 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     export ENABLE_TIMELAPSE=$(jq -r ".cameras[$i].timelapse_enabled // false" $CONFIG_PATH)
     export TIMELAPSE_SAVE_INTERVAL=$(jq -r ".cameras[$i].timelapse_save_interval // 30" $CONFIG_PATH)
     export TIMELAPSE_FPS=$(jq -r ".cameras[$i].timelapse_fps // 24" $CONFIG_PATH)
+    export PRUSALINK_URL=$(jq -r ".cameras[$i].prusalink_url // \"\"" "$CONFIG_PATH")
+    export PRUSALINK_USERNAME=$(jq -r ".cameras[$i].prusalink_username // \"\"" "$CONFIG_PATH")
+    export PRUSALINK_PASSWORD=$(jq -r ".cameras[$i].prusalink_password // \"\"" "$CONFIG_PATH")
+    export PRUSALINK_API_KEY=$(jq -r ".cameras[$i].prusalink_api_key // \"\"" "$CONFIG_PATH")
+    export PRINTER_STATUS_CHECK_INTERVAL=$(jq -r ".cameras[$i].printer_status_check_interval // 10" "$CONFIG_PATH")
+    export READY_UPLOAD_INTERVAL=$(jq -r ".cameras[$i].ready_upload_interval // 300" "$CONFIG_PATH")
     export TIMELAPSE_DIR="/share/prusa_connect_rtsp/${CAMERA_SLUG}"
 
     mkdir -p "$TIMELAPSE_DIR"
@@ -71,7 +77,7 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     bashio::log.info "-------------------------------------------"
     bashio::log.info "Camera ${i}: ${CAMERA_NAME}"
     bashio::log.info "  RTSP URL: ${RTSP_URL_SAFE}"
-    bashio::log.info "  Fingerprint: ${FINGERPRINT}"
+    bashio::log.info "  Fingerprint: configured"
     bashio::log.info "  Camera type: ${CAMERA_TYPE}"
     bashio::log.info "  Rotation: ${CAMERA_ROTATION_MODE} ${CAMERA_ROTATION} degrees"
     bashio::log.info "  Upload interval: ${UPLOAD_INTERVAL%s}s"

@@ -155,3 +155,9 @@ If changes to individual cameras in the visual editor are lost, try a private br
 Verify the camera token and original fingerprint. If the original fingerprint cannot be recovered or the token has expired, create a new camera/token in Prusa Connect, replace the token in the add-on configuration, clear the optional fingerprint field, save the configuration and restart the add-on within 15 minutes of token creation. A new token generates a new fingerprint automatically. Do not delete the existing Prusa Connect camera until the replacement works.
 
 This can occur after reinstalling the add-on if its stored fingerprint was lost. If the original fingerprint is still available, restore it instead of creating a new token. Never share tokens or fingerprints in public logs or issue reports.
+
+### Optional local printer status monitoring
+
+Set `prusalink_url` to the printer base URL (e.g. `http://192.168.1.50`). The add-on polls `/api/v1/status` every `printer_status_check_interval` seconds (default 10). Use `prusalink_username` and `prusalink_password` for HTTP Digest authentication, or `prusalink_api_key` for X-Api-Key authentication (takes precedence). All fields are optional.
+
+READY and IDLE use `ready_upload_interval` (default 300 seconds, never shorter than the normal upload interval). Other states, unavailable local API, authentication failures and missing configuration use the normal interval. Leaving READY/IDLE makes the next upload due as soon as the normal interval and any cloud retry deadline permit. MQTT and timelapse have separate capture deadlines. Cloud upload failures still trigger exponential backoff; the cap never shortens the normal interval. Local status is not the same as Prusa Connect cloud status: cloud uploads can succeed even when the printer is offline.

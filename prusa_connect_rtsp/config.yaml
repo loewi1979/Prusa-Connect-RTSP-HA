@@ -1,5 +1,5 @@
 name: "Prusa Connect RTSP Camera (v1 API)"
-version: "1.4.5"
+version: "1.4.6"
 slug: "prusa_connect_rtsp"
 description: "Stream RTSP cameras to Prusa Connect for 3D printer monitoring"
 arch:
@@ -34,6 +34,12 @@ schema:
       rtsp_url: url
       token: password
       fingerprint: "str?"
+      prusalink_url: "url?"
+      prusalink_username: "str?"
+      prusalink_password: "password?"
+      prusalink_api_key: "password?"
+      printer_status_check_interval: "int(5,300)?"
+      ready_upload_interval: "int(10,3600)?"
       camera_type: "list(WEB|ESP32|Buddy3D|LINK|INTERNAL)?"
       manufacturer: "str?"
       model: "str?"

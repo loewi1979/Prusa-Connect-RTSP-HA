@@ -6,6 +6,7 @@ import json
 from datetime import datetime
 import glob
 from rotation import Rotation
+from printer_status import PrinterMonitor, effective_interval
 from prusa_camera_api import PrusaCameraService, MAX_JPEG_BYTES, parse_upload_interval
 
 # Number of times / delay to retry the initial camera connection at startup.
@@ -27,9 +28,7 @@ try:
 except ValueError as exc:
     raise SystemExit(str(exc)) from exc
 
-# When uploads keep failing (e.g. printer offline in Prusa Connect, which rejects
-# snapshots until the printer reconnects), progressively slow down instead of
-# hammering the endpoint and flooding the log every UPLOAD_INTERVAL seconds.
+# Back off on failed cloud uploads, independently of local printer status.
 OFFLINE_BACKOFF_THRESHOLD = int(os.environ.get("OFFLINE_BACKOFF_THRESHOLD", "3"))  # consecutive failures before backing off
 OFFLINE_BACKOFF_MAX = max(UPLOAD_INTERVAL, int(os.environ.get("OFFLINE_BACKOFF_MAX", "300")))            # max seconds between attempts while backed off
 
@@ -115,11 +114,11 @@ if not RTSP_URL:
 
 # Check fingerprint format and convert if needed
 if len(FINGERPRINT) == 40:  # SHA1 hex format
-    print(f"🔍 Fingerprint (SHA1 hex): {FINGERPRINT}")
+    print("Fingerprint configured (hex)")
     # Keep as hex string - this might be the correct format
     fingerprint_header = FINGERPRINT
 else:
-    print(f"🔍 Fingerprint (custom): {FINGERPRINT}")
+    print("Fingerprint configured (custom)")
     fingerprint_header = FINGERPRINT
 
 print(f"📊 Upload interval: {UPLOAD_INTERVAL} seconds")
@@ -399,9 +398,36 @@ successful_uploads = 0
 last_timelapse_save = 0
 consecutive_failures = 0
 backoff_active = False
+monitor = PrinterMonitor(
+    os.environ.get("PRUSALINK_URL", ""),
+    os.environ.get("PRUSALINK_USERNAME", ""),
+    os.environ.get("PRUSALINK_PASSWORD", ""),
+    os.environ.get("PRUSALINK_API_KEY", ""),
+    int(os.environ.get("PRINTER_STATUS_CHECK_INTERVAL", "10")),
+)
+ready_interval = int(os.environ.get("READY_UPLOAD_INTERVAL", "300"))
+last_upload = float("-inf")
+retry_at = 0
+last_capture = float("-inf")
+capture_count = 0
+last_mqtt = float("-inf")
+last_timelapse_save = float("-inf")
+monitor.start()
 
 try:
     while True:
+        now = time.monotonic()
+        interval = effective_interval(monitor.state, UPLOAD_INTERVAL, ready_interval)
+        upload_due = now >= max(last_upload + interval, retry_at)
+        mqtt_due = bool(mqtt_client and mqtt_connected and now >= last_mqtt + UPLOAD_INTERVAL)
+        timelapse_due = ENABLE_TIMELAPSE and now >= last_timelapse_save + TIMELAPSE_SAVE_INTERVAL
+        if not (upload_due or mqtt_due or timelapse_due):
+            time.sleep(0.5)
+            continue
+        if now < last_capture + 1:
+            time.sleep(0.5)
+            continue
+        last_capture = now
         # Capture fresh frame from camera (new connection)
         frame = capture_frame_from_camera()
         if frame is None:
@@ -409,7 +435,8 @@ try:
             time.sleep(5)
             continue
 
-        current_time = time.time()
+        current_time = time.monotonic()
+        capture_count += 1
 
         # Save frame to timelapse if enabled
         if ENABLE_TIMELAPSE and (current_time - last_timelapse_save) >= TIMELAPSE_SAVE_INTERVAL:
@@ -417,8 +444,11 @@ try:
                 last_timelapse_save = current_time
 
                 # Clean up old frames occasionally
-                if frame_count % 100 == 0:
+                if capture_count % 100 == 0:
                     cleanup_old_frames()
+
+        if not (upload_due or mqtt_due):
+            continue
 
         # Encode a snapshot within the API's strict 1 MB maximum.
         image_bytes = encode_snapshot(frame)
@@ -428,12 +458,16 @@ try:
             continue
 
         # Publish frame to MQTT for Home Assistant camera entity
-        if mqtt_client and mqtt_connected:
+        if mqtt_due:
             try:
                 mqtt_client.publish(MQTT_IMAGE_TOPIC, image_bytes, retain=False)
+                last_mqtt = current_time
             except Exception as e:
                 print(f"⚠️ MQTT publish failed: {e}")
 
+        if not upload_due:
+            continue
+        last_upload = time.monotonic()
         # Send frame using new HTTP session
         success, status_code, response_text = send_frame_to_prusa(image_bytes)
 
@@ -445,7 +479,7 @@ try:
                 print("✅ Uploads accepted again — resuming normal interval")
                 backoff_active = False
             consecutive_failures = 0
-            sleep_time = UPLOAD_INTERVAL
+            retry_at = 0
             print(f"📤 Frame #{frame_count} sent successfully. Size: {len(image_bytes)} bytes. Success: {successful_uploads}/{frame_count}")
         else:
             consecutive_failures += 1
@@ -472,7 +506,7 @@ try:
                 # Exponential backoff, capped, so we stop hammering Prusa while it
                 # keeps rejecting frames (typically because the printer is offline).
                 sleep_time = min(
-                    UPLOAD_INTERVAL * 2 ** (consecutive_failures - OFFLINE_BACKOFF_THRESHOLD + 1),
+                    UPLOAD_INTERVAL * 2 ** min(30, consecutive_failures - OFFLINE_BACKOFF_THRESHOLD + 1),
                     OFFLINE_BACKOFF_MAX,
                 )
                 if not backoff_active:
@@ -482,7 +516,7 @@ try:
             else:
                 sleep_time = UPLOAD_INTERVAL
 
-        time.sleep(sleep_time)
+            retry_at = last_upload + sleep_time
 
 except KeyboardInterrupt:
     print("\n🛑 Stopped by user")
@@ -496,6 +530,7 @@ except KeyboardInterrupt:
             cleanup_timelapse_directory()
 
 finally:
+    monitor.stop()
     # Clean up MQTT connection
     if mqtt_client:
         try:

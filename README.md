@@ -129,3 +129,9 @@ New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads
 If changes to individual cameras in the visual editor are lost, try a private browser window. If that works, clear Home Assistant site data in the normal browser and sign in again. This removes local browser settings, not server configuration. YAML editing is an alternative.
 
 **Upgrade to 1.4.3:** If Home Assistant rejects a previous numeric upload interval, select the new dropdown value or edit YAML to use `upload_interval: "10s"` (or `"30s"`, `"60s"`, `"600s"`). Runtime parsing still accepts legacy numeric values.
+
+### Optional local printer status monitoring
+
+Set `prusalink_url` to the printer base URL (e.g. `http://192.168.1.50`). The add-on polls `/api/v1/status` every `printer_status_check_interval` seconds (default 10). Use `prusalink_username` and `prusalink_password` for HTTP Digest authentication, or `prusalink_api_key` for X-Api-Key authentication (takes precedence). All fields are optional.
+
+READY and IDLE use `ready_upload_interval` (default 300 seconds, never shorter than the normal upload interval). Other states, unavailable local API, authentication failures and missing configuration use the normal interval. Leaving READY/IDLE makes the next upload due as soon as the normal interval and any cloud retry deadline permit. MQTT and timelapse have separate capture deadlines. Cloud upload failures still trigger exponential backoff; the cap never shortens the normal interval. Local status is not the same as Prusa Connect cloud status: cloud uploads can succeed even when the printer is offline.

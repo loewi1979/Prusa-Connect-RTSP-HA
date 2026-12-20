@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.6] - 2026-12-20
+
+- Optional local PrusaLink status polling with Digest or API key authentication.
+- Slow cloud uploads in READY/IDLE, independent MQTT and timelapse scheduling.
+- Preserve normal interval when local status is unavailable; fix backoff cap.
+- Stop logging camera fingerprints.
+
 ## [1.4.5] - 2026-12-20
 
 - Add actionable HTTP 403 token/fingerprint recovery instructions to registration and snapshot logs, README and documentation.
