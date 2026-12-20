@@ -5,6 +5,7 @@ import time
 import json
 from datetime import datetime
 import glob
+from prusa_camera_api import PrusaCameraService, MAX_JPEG_BYTES, TRIGGER_SCHEMES
 
 # Number of times / delay to retry the initial camera connection at startup.
 # Cameras and networking are often not ready the instant the add-on boots, so we
@@ -16,10 +17,11 @@ CONNECT_RETRY_DELAY = int(os.environ.get("CONNECT_RETRY_DELAY", "10"))
 TOKEN = os.environ.get("TOKEN", "YOUR_TOKEN_HERE")
 FINGERPRINT = os.environ.get("FINGERPRINT", "YOUR_FINGERPRINT_HERE")
 RTSP_URL = os.environ.get("RTSP_URL")
-PRUSA_URL = "https://webcam.connect.prusa3d.com/c/snapshot"
 
 # Upload frequency configuration (in seconds)
-UPLOAD_INTERVAL = int(os.environ.get("UPLOAD_INTERVAL", "5"))  # Default 5 seconds
+UPLOAD_INTERVAL = int(os.environ.get("UPLOAD_INTERVAL", "10"))
+if UPLOAD_INTERVAL not in TRIGGER_SCHEMES:
+    raise SystemExit("Invalid upload_interval: use 10, 30, 60 or 600 seconds")
 
 # When uploads keep failing (e.g. printer offline in Prusa Connect, which rejects
 # snapshots until the printer reconnects), progressively slow down instead of
@@ -117,8 +119,22 @@ else:
     fingerprint_header = FINGERPRINT
 
 print(f"📊 Upload interval: {UPLOAD_INTERVAL} seconds")
-print("🔄 New HTTP session for each frame (PrusaConnect fix)")
+print("🔄 Camera Service v1; fresh HTTP request for each frame")
 print("📷 New camera connection for each frame (fresh frames fix)")
+
+# Register camera metadata at startup. The first authenticated call also binds
+# this stable fingerprint to the Prusa camera token (15-minute registration window).
+prusa_service = PrusaCameraService(TOKEN, fingerprint_header)
+try:
+    registration = prusa_service.register(CAMERA_NAME, UPLOAD_INTERVAL)
+    if registration.status_code != 200:
+        print(f"❌ Camera registration failed: HTTP {registration.status_code} - {registration.text[:500]}")
+        raise SystemExit(1)
+    print("✅ Camera registered with Prusa Camera Service v1")
+except requests.RequestException as exc:
+    print(f"❌ Camera Service connection failed during registration: {exc}")
+    raise SystemExit(1)
+
 
 def cleanup_timelapse_directory():
     """
@@ -188,45 +204,33 @@ def capture_frame_from_camera():
         if cap is not None:
             cap.release()
 
+def encode_snapshot(frame):
+    """Encode a JPEG within the Camera Service 1,000,000-byte limit."""
+    working = frame
+    for _ in range(6):
+        for quality in (85, 75, 60, 45):
+            ok, jpeg = cv2.imencode(
+                ".jpg", working, [int(cv2.IMWRITE_JPEG_QUALITY), quality]
+            )
+            if ok and len(jpeg) <= MAX_JPEG_BYTES:
+                return jpeg.tobytes()
+        height, width = working.shape[:2]
+        if min(height, width) <= 240:
+            break
+        working = cv2.resize(
+            working, (max(1, int(width * 0.8)), max(1, int(height * 0.8)))
+        )
+    return None
+
+
 def send_frame_to_prusa(image_bytes):
-    """
-    Sends frame to PrusaConnect using new HTTP session for each frame
-
-    Args:
-        image_bytes: JPEG image bytes
-
-    Returns:
-        tuple: (success: bool, status_code: int, response_text: str)
-    """
+    """Return (transport_success, status_code, response_text)."""
     try:
-        # Create new session for each frame (PrusaConnect fix)
-        session = requests.Session()
-
-        # Disable connection pooling to force new connection
-        session.mount('https://', requests.adapters.HTTPAdapter(pool_connections=1, pool_maxsize=1))
-
-        # CRITICAL: Add Content-Length header!
-        content_length = len(image_bytes)
-
-        # Prepare headers with Content-Length
-        headers = {
-            "content-type": "image/jpg",
-            "content-length": str(content_length),
-            "fingerprint": fingerprint_header,
-            "token": TOKEN,
-            "connection": "close",  # Force connection close
-        }
-
-        # Send PUT request with raw image data
-        response = session.put(PRUSA_URL, data=image_bytes, headers=headers, timeout=30)
-
-        # Explicitly close session
-        session.close()
-
+        response = prusa_service.upload(image_bytes)
         return True, response.status_code, response.text
+    except requests.RequestException as exc:
+        return False, 0, str(exc)
 
-    except Exception as e:
-        return False, 0, str(e)
 
 def save_timelapse_frame(frame, frame_count):
     """
@@ -403,11 +407,12 @@ try:
                 if frame_count % 100 == 0:
                     cleanup_old_frames()
 
-        # Encode frame to JPEG
-        _, jpeg = cv2.imencode('.jpg', frame)
-
-        # Convert to bytes (like in JS: Uint8Array.from(binary, (c2) => c2.charCodeAt(0)))
-        image_bytes = jpeg.tobytes()
+        # Encode a snapshot within the API's strict 1 MB maximum.
+        image_bytes = encode_snapshot(frame)
+        if image_bytes is None:
+            print("⚠️ Could not encode a JPEG within the 1 MB limit")
+            time.sleep(UPLOAD_INTERVAL)
+            continue
 
         # Publish frame to MQTT for Home Assistant camera entity
         if mqtt_client and mqtt_connected:
@@ -435,14 +440,18 @@ try:
             # Only log the detailed error while we're not yet in steady backoff,
             # so a persistently offline printer doesn't flood the log every tick.
             if not backoff_active:
-                if success and status_code == 429:
-                    print(f"⚠️ Rate limit exceeded! Increase UPLOAD_INTERVAL (current: {UPLOAD_INTERVAL}s)")
+                if success and status_code in (429, 503):
+                    print(f"⚠️ API rate limited (HTTP {status_code}); retrying with backoff")
                 else:
                     print(f"⚠️ Upload error #{frame_count}: {status_code} - {response_text}")
                     if status_code == 401:
                         print("💡 Check if token and fingerprint are correct")
                     elif status_code == 400:
-                        print("💡 Check data format - possible Content-Length issue")
+                        print("💡 Bad request: verify API headers and JPEG data")
+                    elif status_code == 403:
+                        print("💡 Token/fingerprint mismatch or 15-minute registration window expired")
+                    elif status_code in (413, 415, 422):
+                        print("💡 Image size/type or API request validation error")
                     elif not success:
                         print("💡 Connection error - check internet connection")
 
@@ -455,7 +464,7 @@ try:
                 )
                 if not backoff_active:
                     backoff_active = True
-                    print(f"⏸️ Prusa Connect keeps rejecting frames (printer offline?). "
+                    print(f"⏸️ Camera Service rejected repeated uploads. "
                           f"Backing off to up to {OFFLINE_BACKOFF_MAX}s between attempts until it recovers.")
             else:
                 sleep_time = UPLOAD_INTERVAL
