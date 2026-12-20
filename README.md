@@ -82,3 +82,5 @@ This add-on wraps [Prusa-Connect-RTSP](https://github.com/Knopersikcuo/Prusa-Con
 ## License
 
 This project is provided as-is. See the upstream project for license details.
+
+Version 1.4.1 adds token-based camera identity and optional camera metadata. See add-on documentation for migration precautions and experimental camera types.

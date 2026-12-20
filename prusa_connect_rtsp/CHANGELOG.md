@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.1] - 2026-12-20
+
+- Persist fingerprints by token hash instead of camera name; migrate matching legacy files.
+- Add camera type selector, manufacturer, model and physical rotation metadata.
+- Report detected RTSP source resolution during registration.
+- Camera type selection is experimental and does not implement remote camera control.
+
+
 ## [1.4.0] - 2026-12-20
 
 ### Changed

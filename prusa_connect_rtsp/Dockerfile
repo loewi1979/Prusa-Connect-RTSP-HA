@@ -16,6 +16,7 @@ RUN apk add --no-cache \
 # Copy application files
 COPY main.py /
 COPY prusa_camera_api.py /
+COPY fingerprints.py /
 COPY run.sh /
 
 RUN chmod a+x /run.sh

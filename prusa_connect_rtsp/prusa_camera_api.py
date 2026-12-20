@@ -2,12 +2,12 @@
 import requests
 
 API_ROOT = "https://camera-service.prusa3d.com/v1"
-USER_AGENT = "PrusaConnectRTSPHA/1.4.0"
+USER_AGENT = "PrusaConnectRTSPHA/1.4.1"
 MAX_JPEG_BYTES = 1_000_000
 TRIGGER_SCHEMES = {10: "TEN_SEC", 30: "THIRTY_SEC", 60: "SIXTY_SEC", 600: "TEN_MIN"}
 
 
-def camera_info_payload(name, upload_interval):
+def camera_info_payload(name, upload_interval, camera_type='WEB', manufacturer='Community', model='Home Assistant RTSP bridge', rotation=0, resolution=None):
     """Build only fields allowed by the strict Camera Service v1 schema.
 
     The API lacks a general RTSP camera type. WEB is used for this software
@@ -15,20 +15,30 @@ def camera_info_payload(name, upload_interval):
     """
     if upload_interval not in TRIGGER_SCHEMES:
         raise ValueError("upload_interval must be one of 10, 30, 60 or 600 seconds")
-    return {
+    if camera_type not in ("WEB", "ESP32", "Buddy3D", "LINK", "INTERNAL"):
+        raise ValueError("Unsupported camera type")
+    if rotation not in (0, 90, 180, 270):
+        raise ValueError("Unsupported rotation")
+    payload = {
         "config": {
             "name": name[:32] or "RTSP camera",
             "trigger_scheme": TRIGGER_SCHEMES[upload_interval],
+            "rotation": rotation,
         },
         "features": ["snapshot"],
         "device": {
-            "type": "WEB",
-            "firmware_version": "1.4.0",
+            "type": camera_type,
+            "firmware_version": "1.4.1",
             "hardware_version": "RTSP bridge v1",
-            "manufacturer": "Community",
-            "model": "Home Assistant RTSP bridge",
+            "manufacturer": manufacturer,
+            "model": model,
         },
     }
+
+    if resolution is not None:
+        width, height = resolution
+        payload["config"]["resolution"] = {"width": width, "height": height}
+    return payload
 
 
 class PrusaCameraService:
@@ -39,11 +49,11 @@ class PrusaCameraService:
             "User-Agent": USER_AGENT,
         }
 
-    def register(self, name, upload_interval):
+    def register(self, name, upload_interval, **metadata):
         headers = dict(self.headers, **{"Content-Type": "application/json"})
         return requests.put(
             f"{API_ROOT}/camera-info",
-            json=camera_info_payload(name, upload_interval),
+            json=camera_info_payload(name, upload_interval, **metadata),
             headers=headers,
             timeout=30,
         )

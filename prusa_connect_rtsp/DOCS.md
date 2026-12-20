@@ -134,3 +134,9 @@ Timelapse videos are generated when the add-on stops or restarts.
 
 - [GitHub Issues](https://github.com/schmacka/Prusa-Connect-RTSP-HA/issues)
 - [Upstream Project](https://github.com/Knopersikcuo/Prusa-Connect-RTSP)
+
+## Camera identity and metadata (1.4.1)
+
+Before upgrading, restore the last working camera name or set its original fingerprint explicitly. Legacy files are named by camera name; if already renamed, the old token association cannot be inferred safely. After one successful migration, renaming does not change the fingerprint. A new token normally receives a new identity. An explicit fingerprint overrides the stored value.
+
+Optional settings: `camera_type` (WEB default, ESP32, Buddy3D, LINK, INTERNAL), `manufacturer`, `model`, and `rotation` (quoted 0, 90, 180, 270). Rotation is metadata only; it does not rotate JPEG pixels. Source resolution is detected at startup; compressed snapshots may be smaller. Camera type changes classification only, not remote control capability. MQTT entity names still depend on the camera name.

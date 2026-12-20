@@ -18,6 +18,14 @@ class CameraServiceTests(unittest.TestCase):
                 self.assertEqual(camera_info_payload("Printer", seconds)
                                  ["config"]["trigger_scheme"], scheme)
 
+    def test_metadata(self):
+        for kind in ("WEB", "ESP32", "Buddy3D", "LINK", "INTERNAL"):
+            data = camera_info_payload("Printer", 10, camera_type=kind,
+                                       rotation=90, resolution=(1920, 1080))
+            self.assertEqual(data["device"]["type"], kind)
+            self.assertEqual(data["config"]["rotation"], 90)
+            self.assertEqual(data["config"]["resolution"], {"width": 1920, "height": 1080})
+
     def test_unsupported_interval_rejected(self):
         for seconds in (5, 20, 300):
             with self.assertRaises(ValueError):

@@ -38,19 +38,10 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     CAMERA_NAME=$(jq -r ".cameras[$i].name" $CONFIG_PATH)
     CAMERA_SLUG="${CAMERA_NAME// /_}"
 
-    # Get fingerprint from config, or auto-generate if empty
-    FINGERPRINT=$(jq -r ".cameras[$i].fingerprint // empty" $CONFIG_PATH)
-    if [ -z "$FINGERPRINT" ]; then
-        FINGERPRINT_FILE="$FINGERPRINT_DIR/${CAMERA_SLUG}.txt"
-        if [ -f "$FINGERPRINT_FILE" ]; then
-            FINGERPRINT=$(cat "$FINGERPRINT_FILE")
-            bashio::log.info "Using stored fingerprint for ${CAMERA_NAME}"
-        else
-            # Generate 40-char hex fingerprint (like SHA1 format)
-            FINGERPRINT=$(cat /proc/sys/kernel/random/uuid | tr -d '-')$(cat /proc/sys/kernel/random/uuid | tr -d '-' | head -c 8)
-            echo "$FINGERPRINT" > "$FINGERPRINT_FILE"
-            bashio::log.info "Generated new fingerprint for ${CAMERA_NAME}: ${FINGERPRINT}"
-        fi
+    # Resolve identity by token, migrating the old name-based file if present.
+    if ! FINGERPRINT=$(python3 /fingerprints.py "$CONFIG_PATH" "$i" "$FINGERPRINT_DIR"); then
+        bashio::log.error "Cannot resolve camera fingerprint"
+        continue
     fi
 
     # Export environment variables for Python script
@@ -59,6 +50,10 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     export RTSP_URL=$(jq -r ".cameras[$i].rtsp_url" $CONFIG_PATH)
     export TOKEN=$(jq -r ".cameras[$i].token" $CONFIG_PATH)
     export FINGERPRINT
+    export CAMERA_TYPE=$(jq -r ".cameras[$i].camera_type // \"WEB\"" "$CONFIG_PATH")
+    export CAMERA_MANUFACTURER=$(jq -r ".cameras[$i].manufacturer // \"Community\"" "$CONFIG_PATH")
+    export CAMERA_MODEL=$(jq -r ".cameras[$i].model // \"Home Assistant RTSP bridge\"" "$CONFIG_PATH")
+    export CAMERA_ROTATION=$(jq -r ".cameras[$i].rotation // \"0\"" "$CONFIG_PATH")
     export UPLOAD_INTERVAL=$(jq -r ".cameras[$i].upload_interval" $CONFIG_PATH)
     export ENABLE_TIMELAPSE=$(jq -r ".cameras[$i].timelapse_enabled" $CONFIG_PATH)
     export TIMELAPSE_SAVE_INTERVAL=$(jq -r ".cameras[$i].timelapse_save_interval // 30" $CONFIG_PATH)
@@ -76,7 +71,7 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     bashio::log.info "Camera ${i}: ${CAMERA_NAME}"
     bashio::log.info "  RTSP URL: ${RTSP_URL_SAFE}"
     bashio::log.info "  Fingerprint: ${FINGERPRINT}"
-    bashio::log.info "  Token: ${TOKEN:0:8}... (hidden)"
+    bashio::log.info "  Camera type: ${CAMERA_TYPE}"
     bashio::log.info "  Upload interval: ${UPLOAD_INTERVAL}s"
     bashio::log.info "  Timelapse: ${ENABLE_TIMELAPSE}"
     bashio::log.info "-------------------------------------------"

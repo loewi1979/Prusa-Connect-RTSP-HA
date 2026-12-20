@@ -122,18 +122,7 @@ print(f"📊 Upload interval: {UPLOAD_INTERVAL} seconds")
 print("🔄 Camera Service v1; fresh HTTP request for each frame")
 print("📷 New camera connection for each frame (fresh frames fix)")
 
-# Register camera metadata at startup. The first authenticated call also binds
-# this stable fingerprint to the Prusa camera token (15-minute registration window).
 prusa_service = PrusaCameraService(TOKEN, fingerprint_header)
-try:
-    registration = prusa_service.register(CAMERA_NAME, UPLOAD_INTERVAL)
-    if registration.status_code != 200:
-        print(f"❌ Camera registration failed: HTTP {registration.status_code} - {registration.text[:500]}")
-        raise SystemExit(1)
-    print("✅ Camera registered with Prusa Camera Service v1")
-except requests.RequestException as exc:
-    print(f"❌ Camera Service connection failed during registration: {exc}")
-    raise SystemExit(1)
 
 
 def cleanup_timelapse_directory():
@@ -378,6 +367,24 @@ for attempt in range(1, CONNECT_RETRIES + 1):
 if test_frame is None:
     print(f"❌ Cannot connect to RTSP camera after {CONNECT_RETRIES} attempts.")
     exit(1)
+
+height, width = test_frame.shape[:2]
+try:
+    registration = prusa_service.register(
+        CAMERA_NAME, UPLOAD_INTERVAL,
+        camera_type=os.environ.get("CAMERA_TYPE", "WEB"),
+        manufacturer=os.environ.get("CAMERA_MANUFACTURER", "Community"),
+        model=os.environ.get("CAMERA_MODEL", "Home Assistant RTSP bridge"),
+        rotation=int(os.environ.get("CAMERA_ROTATION", "0")),
+        resolution=(width, height),
+    )
+    if registration.status_code != 200:
+        print(f"❌ Camera registration failed: HTTP {registration.status_code} - {registration.text[:500]}")
+        raise SystemExit(1)
+    print(f"✅ Camera registered with Prusa Camera Service v1 ({width}x{height})")
+except (requests.RequestException, ValueError) as exc:
+    print(f"❌ Camera registration failed: {exc}")
+    raise SystemExit(1)
 
 print("✅ Camera connection working. Starting frame upload...")
 
