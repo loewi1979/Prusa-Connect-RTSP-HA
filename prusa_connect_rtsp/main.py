@@ -406,6 +406,7 @@ monitor = PrinterMonitor(
     int(os.environ.get("PRINTER_STATUS_CHECK_INTERVAL", "10")),
 )
 ready_interval = int(os.environ.get("READY_UPLOAD_INTERVAL", "300"))
+print(f"Upload configuration: normal={UPLOAD_INTERVAL}s, READY/IDLE={max(UPLOAD_INTERVAL, ready_interval)}s")
 last_upload = float("-inf")
 retry_at = 0
 last_capture = float("-inf")
@@ -413,11 +414,17 @@ capture_count = 0
 last_mqtt = float("-inf")
 last_timelapse_save = float("-inf")
 monitor.start()
+previous_status = None
 
 try:
     while True:
         now = time.monotonic()
-        interval = effective_interval(monitor.state, UPLOAD_INTERVAL, ready_interval)
+        state, reason = monitor.status
+        interval = effective_interval(state, UPLOAD_INTERVAL, ready_interval)
+        if (state, reason, interval) != previous_status:
+            detail = f" ({reason})" if reason else ""
+            print(f"Printer Status: {state}{detail} => Setting Upload Interval to {interval} sec")
+            previous_status = (state, reason, interval)
         upload_due = now >= max(last_upload + interval, retry_at)
         mqtt_due = bool(mqtt_client and mqtt_connected and now >= last_mqtt + UPLOAD_INTERVAL)
         timelapse_due = ENABLE_TIMELAPSE and now >= last_timelapse_save + TIMELAPSE_SAVE_INTERVAL
@@ -440,7 +447,7 @@ try:
 
         # Save frame to timelapse if enabled
         if ENABLE_TIMELAPSE and (current_time - last_timelapse_save) >= TIMELAPSE_SAVE_INTERVAL:
-            if save_timelapse_frame(frame, frame_count):
+            if save_timelapse_frame(frame, capture_count):
                 last_timelapse_save = current_time
 
                 # Clean up old frames occasionally
@@ -465,7 +472,9 @@ try:
             except Exception as e:
                 print(f"⚠️ MQTT publish failed: {e}")
 
-        if not upload_due:
+        # Recheck after capture: the polling thread may have changed state.
+        interval = effective_interval(monitor.status[0], UPLOAD_INTERVAL, ready_interval)
+        if time.monotonic() < max(last_upload + interval, retry_at):
             continue
         last_upload = time.monotonic()
         # Send frame using new HTTP session

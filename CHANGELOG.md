@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.7] - 2026-12-20
+
+- Log effective cloud upload interval alongside printer status and configured intervals at startup.
+- Recheck upload deadline after frame capture; normalize local status and fix timelapse frame numbering.
+
 ## [1.4.6] - 2026-12-20
 
 - Optional local PrusaLink status polling with Digest or API key authentication.

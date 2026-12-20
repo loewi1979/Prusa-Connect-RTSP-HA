@@ -21,7 +21,7 @@ def effective_interval(state, normal, ready):
 
 class PrinterMonitor:
     def __init__(self, url, username, password, api_key, interval):
-        self.state = "UNKNOWN"
+        self.status = ("UNKNOWN", "waiting for local status" if url else "local monitoring not configured")
         self.stop_event = threading.Event()
         self.args = (url, username, password, api_key)
         self.interval = interval
@@ -33,13 +33,9 @@ class PrinterMonitor:
             self.thread.start()
 
     def run(self):
-        previous = None
         while not self.stop_event.is_set():
             state, reason = fetch_state(*self.args)
-            self.state = state
-            if (state, reason) != previous:
-                print(f"Printer status: {state}" + (f" ({reason})" if reason else ""))
-                previous = (state, reason)
+            self.status = (state.strip().upper(), reason)
             self.stop_event.wait(self.interval)
 
     def stop(self):
