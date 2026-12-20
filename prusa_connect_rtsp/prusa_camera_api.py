@@ -2,9 +2,19 @@
 import requests
 
 API_ROOT = "https://camera-service.prusa3d.com/v1"
-USER_AGENT = "PrusaConnectRTSPHA/1.4.2"
+USER_AGENT = "PrusaConnectRTSPHA/1.4.3"
 MAX_JPEG_BYTES = 1_000_000
 TRIGGER_SCHEMES = {10: "TEN_SEC", 30: "THIRTY_SEC", 60: "SIXTY_SEC", 600: "TEN_MIN"}
+
+
+def parse_upload_interval(value):
+    """Accept current dropdown values and legacy numeric configuration."""
+    value = str(value).strip()
+    if value.endswith("s"):
+        value = value[:-1]
+    if value not in ("10", "30", "60", "600"):
+        raise ValueError("Invalid upload_interval: use 10s, 30s, 60s or 600s")
+    return int(value)
 
 
 def camera_info_payload(name, upload_interval, camera_type='LINK', manufacturer='Community', model='Home Assistant RTSP bridge', rotation=0, resolution=None):
@@ -28,7 +38,7 @@ def camera_info_payload(name, upload_interval, camera_type='LINK', manufacturer=
         "features": ["snapshot"],
         "device": {
             "type": camera_type,
-            "firmware_version": "1.4.2",
+            "firmware_version": "1.4.3",
             "hardware_version": "RTSP bridge v1",
             "manufacturer": manufacturer,
             "model": model,

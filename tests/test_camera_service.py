@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "prusa_connect_rtsp"))
 from prusa_camera_api import (
-    API_ROOT, MAX_JPEG_BYTES, PrusaCameraService, camera_info_payload,
+    API_ROOT, MAX_JPEG_BYTES, PrusaCameraService, camera_info_payload, parse_upload_interval,
 )
 
 
@@ -17,6 +17,14 @@ class CameraServiceTests(unittest.TestCase):
             with self.subTest(seconds=seconds):
                 self.assertEqual(camera_info_payload("Printer", seconds)
                                  ["config"]["trigger_scheme"], scheme)
+
+    def test_parse_upload_interval(self):
+        for seconds in (10, 30, 60, 600):
+            for value in (seconds, str(seconds), f"{seconds}s"):
+                self.assertEqual(parse_upload_interval(value), seconds)
+        for value in ("5s", "20s", "10ss", "", None):
+            with self.assertRaises(ValueError):
+                parse_upload_interval(value)
 
     def test_metadata(self):
         for kind in ("WEB", "ESP32", "Buddy3D", "LINK", "INTERNAL"):

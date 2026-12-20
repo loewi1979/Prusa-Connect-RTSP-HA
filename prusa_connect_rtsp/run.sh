@@ -74,7 +74,7 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     bashio::log.info "  Fingerprint: ${FINGERPRINT}"
     bashio::log.info "  Camera type: ${CAMERA_TYPE}"
     bashio::log.info "  Rotation: ${CAMERA_ROTATION_MODE} ${CAMERA_ROTATION} degrees"
-    bashio::log.info "  Upload interval: ${UPLOAD_INTERVAL}s"
+    bashio::log.info "  Upload interval: ${UPLOAD_INTERVAL%s}s"
     bashio::log.info "  Timelapse: ${ENABLE_TIMELAPSE}"
     bashio::log.info "-------------------------------------------"
 

@@ -29,7 +29,7 @@ cameras:
   - name: "My Printer"
     rtsp_url: "rtsp://192.168.1.100:554/stream"
     token: "your-prusa-connect-token"
-    upload_interval: "10"
+    upload_interval: "10s"
     timelapse_enabled: false
 ```
 
@@ -40,14 +40,14 @@ cameras:
   - name: "Printer 1 - MK4"
     rtsp_url: "rtsp://user:pass@192.168.1.100:554/ch0"
     token: "token-for-printer-1"
-    upload_interval: "10"
+    upload_interval: "10s"
     timelapse_enabled: true
     timelapse_save_interval: 30
     timelapse_fps: 24
   - name: "Printer 2 - Mini"
     rtsp_url: "rtsp://192.168.1.101:554/stream"
     token: "token-for-printer-2"
-    upload_interval: "10"
+    upload_interval: "10s"
     timelapse_enabled: false
 ```
 
@@ -127,8 +127,10 @@ Timelapse videos are generated when the add-on stops or restarts.
 - [GitHub Issues](https://github.com/schmacka/Prusa-Connect-RTSP-HA/issues)
 - [Upstream Project](https://github.com/Knopersikcuo/Prusa-Connect-RTSP)
 
-## Rotation and camera defaults (1.4.2)
+## Rotation and camera defaults (1.4.2+)
 
 New configurations default to LINK, LOCAL rotation, 0 degrees, 10-second uploads, timelapse disabled, 30-second frame interval and 24 FPS. LINK avoids the misleading WEB control warning in a tested installation; it does not implement remote control. Existing explicit camera types are retained. LOCAL rotates pixels before MQTT, timelapse and upload, and sends rotation 0 to Prusa. PRUSA sends the configured angle as metadata without rotating pixels; Prusa may ignore it. Missing rotation_mode defaults to LOCAL. Example RTSP URL: `rtsp://USER:PASS@IP:554/h264Preview_03_main` (replace placeholders). Home Assistant controls the visual list editor; additional entries may not visibly prefill defaults, but omitted optional settings use the defaults at runtime.
 
 If changes to individual cameras in the visual editor are lost, try a private browser window. If that works, clear Home Assistant site data in the normal browser and sign in again. This removes local browser settings, not server configuration. YAML editing is an alternative.
+
+**Upgrade to 1.4.3:** If Home Assistant rejects a previous numeric upload interval, select the new dropdown value or edit YAML to use `upload_interval: "10s"` (or `"30s"`, `"60s"`, `"600s"`). Runtime parsing still accepts legacy numeric values.

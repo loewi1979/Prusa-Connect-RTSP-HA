@@ -21,7 +21,7 @@ configuration:
 
   cameras.upload_interval:
     name: Upload Interval
-    description: Select seconds between frame uploads to Prusa Connect (default 10)
+    description: Select 10s, 30s, 60s or 600s between uploads (default 10s)
 
   cameras.timelapse_enabled:
     name: Enable Timelapse

@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 import glob
 from rotation import Rotation
-from prusa_camera_api import PrusaCameraService, MAX_JPEG_BYTES, TRIGGER_SCHEMES
+from prusa_camera_api import PrusaCameraService, MAX_JPEG_BYTES, parse_upload_interval
 
 # Number of times / delay to retry the initial camera connection at startup.
 # Cameras and networking are often not ready the instant the add-on boots, so we
@@ -22,9 +22,10 @@ RTSP_URL = os.environ.get("RTSP_URL")
 ROTATION = Rotation(os.environ.get("CAMERA_ROTATION_MODE", "LOCAL"), int(os.environ.get("CAMERA_ROTATION", "0")))
 
 # Upload frequency configuration (in seconds)
-UPLOAD_INTERVAL = int(os.environ.get("UPLOAD_INTERVAL", "10"))
-if UPLOAD_INTERVAL not in TRIGGER_SCHEMES:
-    raise SystemExit("Invalid upload_interval: use 10, 30, 60 or 600 seconds")
+try:
+    UPLOAD_INTERVAL = parse_upload_interval(os.environ.get("UPLOAD_INTERVAL", "10s"))
+except ValueError as exc:
+    raise SystemExit(str(exc)) from exc
 
 # When uploads keep failing (e.g. printer offline in Prusa Connect, which rejects
 # snapshots until the printer reconnects), progressively slow down instead of
