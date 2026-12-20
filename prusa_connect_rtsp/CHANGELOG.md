@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0] - 2026-12-20
+
+### Changed
+- Migrated uploads to Prusa Camera Service v1, including camera-info registration and required User-Agent.
+- Camera snapshots are automatically compressed/resized to stay below the 1 MB API limit.
+- Upload intervals: 10, 30, 60 or 600 seconds (API trigger schemes); default 10 seconds.
+- Kept persistent fingerprints, RTSP frame capture, MQTT camera discovery and timelapse.
+- Fork builds locally on Home Assistant so installation does not depend on upstream's GHCR packages.
+
+### Notes
+- New camera tokens must be activated within 15 minutes; the fingerprint stays bound to its token.
+- The API does not expose a generic RTSP gateway camera type, so this bridge uses WEB.
+
+
 ## [1.3.7] - 2026-08-30
 
 ### Fixed

@@ -1,0 +1,24 @@
+name: Camera Service API tests
+
+on:
+  pull_request:
+    paths:
+      - 'prusa_connect_rtsp/**'
+      - 'tests/**'
+      - '.github/workflows/camera-api-tests.yml'
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install API client dependencies
+        run: python -m pip install requests
+      - name: Run offline API tests
+        run: python -m unittest discover -s tests -v
+      - name: Syntax check
+        run: python -m compileall -q prusa_connect_rtsp/main.py prusa_connect_rtsp/prusa_camera_api.py

@@ -1,8 +1,17 @@
 # Home Assistant Add-on: Prusa Connect RTSP Camera
 
-[![Open your Home Assistant instance and show the add add-on repository dialog](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fschmacka%2FPrusa-Connect-RTSP-HA)
+[![Open your Home Assistant instance and show the add add-on repository dialog](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Floewi1979%2FPrusa-Connect-RTSP-HA)
 
-Stream RTSP camera feeds to Prusa Connect for 3D printer monitoring through Home Assistant's configuration UI.
+Stream RTSP camera feeds to Prusa Connect using the **Prusa Camera Service v1 API** from a Home Assistant add-on. Fork of [schmacka/Prusa-Connect-RTSP-HA](https://github.com/schmacka/Prusa-Connect-RTSP-HA).
+
+## Important fork notes
+
+- **v1.4.0** updates camera registration and JPEG uploads to the current Camera Service v1 API.
+- Install this repository URL in Home Assistant Add-on Store. This fork **builds locally** instead of pulling the original owner's prebuilt container images.
+- Supported `upload_interval`: **10, 30, 60, 600** seconds; max JPEG size 1 MB.
+- **New camera/token:** start the add-on within 15 minutes; keep the saved fingerprint stable.
+- This is an unverified community fork until tested against a real Prusa Connect camera.
+- Source: [Prusa Camera Service documentation](https://camera-service.prusa3d.com/docs/).
 
 ## Features
 
@@ -19,7 +28,7 @@ Stream RTSP camera feeds to Prusa Connect for 3D printer monitoring through Home
    - Navigate to **Settings** > **Add-ons** > **Add-on Store**
    - Click the menu (three dots) in the top right corner
    - Select **Repositories**
-   - Add: `https://github.com/schmacka/Prusa-Connect-RTSP-HA`
+   - Add: `https://github.com/loewi1979/Prusa-Connect-RTSP-HA`
 
 2. Find "Prusa Connect RTSP Camera" in the add-on store and click **Install**
 
@@ -29,7 +38,7 @@ Stream RTSP camera feeds to Prusa Connect for 3D printer monitoring through Home
 
 ## Quick Start
 
-1. Get your Prusa Connect token and fingerprint from [connect.prusa3d.com](https://connect.prusa3d.com)
+1. Create a new third-party camera in [connect.prusa3d.com](https://connect.prusa3d.com), then copy its token. The fingerprint is generated and stored automatically by this add-on; activate the token within 15 minutes.
 2. Configure your RTSP camera URL
 3. Start the add-on and check the logs
 
@@ -42,12 +51,15 @@ cameras:
   - name: "My Printer"
     rtsp_url: "rtsp://192.168.1.100:554/stream"
     token: "your-prusa-connect-token"
-    fingerprint: "your-40-char-fingerprint"
-    upload_interval: 5
+    upload_interval: 10
     timelapse_enabled: false
 ```
 
 ## Troubleshooting
+
+### Images fail to upload
+
+Inspect add-on logs for a camera-info registration HTTP status and the snapshot HTTP status. HTTP 403 usually means a token/fingerprint mismatch or an expired 15-minute binding window. This fork uses the current API endpoints and is not dependent on the old webcam.connect.prusa3d.com endpoint.
 
 ### Camera images don't appear in Prusa Connect while the printer is off
 
