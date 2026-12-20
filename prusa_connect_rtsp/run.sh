@@ -50,7 +50,7 @@ for (( i=0; i<CAMERAS_COUNT; i++ )); do
     export RTSP_URL=$(jq -r ".cameras[$i].rtsp_url" $CONFIG_PATH)
     export TOKEN=$(jq -r ".cameras[$i].token" $CONFIG_PATH)
     export FINGERPRINT
-    export CAMERA_TYPE=$(jq -r ".cameras[$i].camera_type // \"WEB\"" "$CONFIG_PATH")
+    export CAMERA_TYPE=$(jq -r ".cameras[$i].camera_type // \"LINK\"" "$CONFIG_PATH")
     export CAMERA_MANUFACTURER=$(jq -r ".cameras[$i].manufacturer // \"Community\"" "$CONFIG_PATH")
     export CAMERA_MODEL=$(jq -r ".cameras[$i].model // \"Home Assistant RTSP bridge\"" "$CONFIG_PATH")
     export CAMERA_ROTATION_MODE=$(jq -r ".cameras[$i].rotation_mode // \"LOCAL\"" "$CONFIG_PATH")
