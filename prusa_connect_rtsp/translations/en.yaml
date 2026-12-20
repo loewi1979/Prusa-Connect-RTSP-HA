@@ -67,4 +67,4 @@ configuration:
 
   cameras.ready_upload_interval:
     name: Non-printing Upload Interval
-    description: "Seconds between cloud uploads outside PRINTING; default 300, never below normal interval"
+    description: "Seconds between cloud uploads outside PRINTING (60-3600; default 300). Never shorter than normal interval."

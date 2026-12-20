@@ -406,6 +406,9 @@ monitor = PrinterMonitor(
     int(os.environ.get("PRINTER_STATUS_CHECK_INTERVAL", "10")),
 )
 ready_interval = int(os.environ.get("READY_UPLOAD_INTERVAL", "300"))
+if ready_interval < 60:
+    print("Non-printing interval below 60s; using default 300s. Update the add-on configuration.")
+    ready_interval = 300
 print(f"Upload configuration: normal={UPLOAD_INTERVAL}s, non-printing={max(UPLOAD_INTERVAL, ready_interval)}s")
 last_upload = float("-inf")
 retry_at = 0
